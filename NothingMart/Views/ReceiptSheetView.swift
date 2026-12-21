@@ -89,6 +89,7 @@ public struct ReceiptSheetView: View {
         .onAppear {
             startThermalFeedAnimation()
         }
+        .preferredColorScheme(receipt.skin.isDarkBackdrop ? .dark : .light)
         .sheet(isPresented: $showingRenameSheet) {
             renameModal
                 .presentationDetents([.height(260)])

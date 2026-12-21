@@ -305,6 +305,11 @@ public struct HomeShelfView: View {
 
     private func handleLaunchRouteIfNeeded() {
         let args = ProcessInfo.processInfo.arguments
+        if args.contains("--skin-3am") {
+            store.preferences.skin = .threeAM
+        } else if args.contains("--skin-daylight") {
+            store.preferences.skin = .daylight
+        }
         if args.contains("--seed-demo") && store.loggedCount == 0 {
             for item in store.dayState.shelfItems.prefix(3) {
                 store.toggleItem(item)
