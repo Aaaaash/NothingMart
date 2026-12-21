@@ -6,7 +6,7 @@ import os
 @Observable
 @MainActor
 public final class ProStoreManager {
-    public static let proProductID = "com.nothingmart.pro.lifetime"
+    public static let proProductID = "com.baoxubing.nothingmart.pro.lifetime"
 
     public private(set) var isProUnlocked: Bool = false
     public private(set) var product: Product?

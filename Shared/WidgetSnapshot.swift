@@ -16,7 +16,7 @@ public struct WidgetLoggedPreview: Codable, Hashable, Sendable, Identifiable {
 }
 
 public struct WidgetSnapshot: Codable, Hashable, Sendable {
-    public static let suiteName = "group.com.nothingmart.shared"
+    public static let suiteName = "group.com.baoxubing.nothingmart.shared"
     public static let storageKey = "nothingmart.widget.snapshot.v1"
 
     public let dayKey: String

@@ -14,7 +14,7 @@ An offline-first iOS anti-todo app built with SwiftUI, WidgetKit, CoreHaptics, a
 - **Friend Mode**: Stamp a receipt for a friend with a custom guest name and note.
 - **Zero-Pressure Reset**: Register clears automatically at midnight (`dayKey`). Optional 7-day receipt drawer stores recent slips without stats or streaks.
 - **Home Screen Widgets**: 2×2 receipt stub and 4×2 horizontal slip via WidgetKit.
-- **Lifetime Pass (StoreKit 2)**: One-time `$2.99` non-consumable (`com.nothingmart.pro.lifetime`) unlocking extra receipt skins (`3AM Mart`, `Cyber Mart`, `Corner Store`), custom clerk & store names, and local `.storekit` testing.
+- **Lifetime Pass (StoreKit 2)**: One-time `$2.99` non-consumable (`com.baoxubing.nothingmart.pro.lifetime`) unlocking extra receipt skins (`3AM Mart`, `Cyber Mart`, `Corner Store`), custom clerk & store names, and local `.storekit` testing.
 
 ## Project Layout
 ```text
@@ -33,4 +33,4 @@ NothingMart/
 ## Quick Start
 1. Open `NothingMart.xcodeproj` in Xcode 16+ (Swift 6, iOS 17.0+ deployment target).
 2. Run unit tests (`Cmd + U`) or launch the `NothingMart` scheme on an iPhone Simulator (`NothingMart.storekit` is pre-attached for local IAP testing).
-3. Before device/TestFlight builds, select your Apple Developer Team in **Signing & Capabilities** for both `NothingMart` and `NothingMartWidget`, update bundle identifiers, and add the shared App Group (`group.com.nothingmart.shared`).
+3. Before device/TestFlight builds, configure your Apple Developer Team in **Signing & Capabilities** for both `NothingMart` (`com.baoxubing.nothingmart`) and `NothingMartWidget` (`com.baoxubing.nothingmart.widget`) with App Group `group.com.baoxubing.nothingmart.shared`.
