@@ -1,3 +1,4 @@
+import Vision
 import XCTest
 @testable import NothingMart
 
@@ -148,6 +149,24 @@ final class RegisterStoreTests: XCTestCase {
         let first = store.currentReceipt()
         let second = store.currentReceipt()
         XCTAssertEqual(first, second)
+    }
+
+    func testScannableCode128BarcodeDecodesBackToEasterEgg() throws {
+        let expected = BarcodeEasterEgg.payload(for: "NO. 2026-1221-003")
+        let cgImage = try XCTUnwrap(
+            BarcodeEasterEgg.generateCGImage(payload: expected, ink: .black, background: .white)
+        )
+        XCTAssertGreaterThan(cgImage.width, 200)
+        XCTAssertGreaterThan(cgImage.height, 80)
+
+        let request = VNDetectBarcodesRequest()
+        request.revision = VNDetectBarcodesRequestRevision1
+        request.symbologies = [.code128]
+        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+        try handler.perform([request])
+
+        let decoded = request.results?.first?.payloadStringValue
+        XCTAssertEqual(decoded, expected)
     }
 
     func testChineseCopyBankHasHundredItemsAndLanguageSwitchPreservesLoggedIDs() {

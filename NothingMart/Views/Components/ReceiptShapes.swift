@@ -1,4 +1,7 @@
+import CoreImage
+import CoreImage.CIFilterBuiltins
 import SwiftUI
+import UIKit
 
 /// Receipt shape with flat top and crisp zig-zag serrated tear edge at the bottom.
 public struct SerratedReceiptShape: Shape {
@@ -111,41 +114,72 @@ public struct DashedRule: View {
     }
 }
 
-/// Purely decorative monochrome barcode seeded deterministically from the receipt number.
+/// Real scannable Code 128 barcode encoding a deadpan ASCII easter egg (deterministic per receipt number).
+public enum BarcodeEasterEgg {
+    public static let payloads: [String] = [
+        "YOU ACTUALLY SCANNED THIS",
+        "STILL NOTHING $0.00",
+        "NOTHING HAPPENED TODAY",
+        "0 DONE / $0.00 PAID",
+        "NICE TRY STILL NOTHING"
+    ]
+
+    public static func payload(for seed: String) -> String {
+        var hash: UInt64 = 5381
+        for byte in seed.utf8 {
+            hash = ((hash << 5) &+ hash) &+ UInt64(byte)
+        }
+        return payloads[Int(hash % UInt64(payloads.count))]
+    }
+
+    public static func generateCGImage(payload: String, ink: UIColor, background: UIColor = .clear) -> CGImage? {
+        guard let data = payload.data(using: .ascii) else { return nil }
+        let generator = CIFilter.code128BarcodeGenerator()
+        generator.message = data
+        generator.quietSpace = 10
+        generator.barcodeHeight = 44
+
+        guard let rawOutput = generator.outputImage else { return nil }
+
+        let colorFilter = CIFilter.falseColor()
+        colorFilter.inputImage = rawOutput
+        colorFilter.color0 = CIColor(color: ink)
+        colorFilter.color1 = CIColor(color: background)
+
+        guard let colored = colorFilter.outputImage else { return nil }
+        // Scale 3x cleanly in integer pixels so bars stay razor-sharp for scanners and ImageRenderer export.
+        let scaled = colored.transformed(by: CGAffineTransform(scaleX: 3, y: 3))
+        let context = CIContext(options: [.useSoftwareRenderer: false])
+        return context.createCGImage(scaled, from: scaled.extent)
+    }
+}
+
 public struct DecorativeBarcodeView: View {
     public let seed: String
     public let inkColor: Color
-    public var height: CGFloat = 34
+    public var height: CGFloat = 38
 
-    private var barPattern: [CGFloat] {
-        var value: UInt64 = 5381
-        for byte in seed.utf8 {
-            value = ((value << 5) &+ value) &+ UInt64(byte)
-        }
-        var bars: [CGFloat] = []
-        for idx in 0..<44 {
-            let mixed = (value >> (idx % 24)) ^ UInt64(idx &* 31)
-            let width: CGFloat
-            switch mixed % 4 {
-            case 0: width = 1.2
-            case 1: width = 2.4
-            case 2: width = 3.2
-            default: width = 1.6
-            }
-            bars.append(width)
-        }
-        return bars
+    public init(seed: String, inkColor: Color, height: CGFloat = 38) {
+        self.seed = seed
+        self.inkColor = inkColor
+        self.height = height
     }
 
     public var body: some View {
-        HStack(spacing: 1.8) {
-            ForEach(Array(barPattern.enumerated()), id: \.offset) { idx, width in
-                Rectangle()
-                    .fill(inkColor.opacity(idx % 5 == 0 ? 0.92 : 0.85))
-                    .frame(width: width, height: height)
-            }
+        let payload = BarcodeEasterEgg.payload(for: seed)
+        if let cgImage = BarcodeEasterEgg.generateCGImage(payload: payload, ink: UIColor(inkColor)) {
+            Image(decorative: cgImage, scale: 3.0)
+                .interpolation(.none)
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: .infinity)
+                .frame(height: height)
+                .accessibilityLabel("Barcode")
+        } else {
+            Rectangle()
+                .fill(inkColor.opacity(0.2))
+                .frame(height: height)
         }
-        .accessibilityHidden(true)
     }
 }
 
