@@ -1,0 +1,36 @@
+{
+  "identifier" : "NothingMartStoreKit",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "2.99",
+      "familyShareable" : true,
+      "internalID" : "nothingmart_pro_lifetime_01",
+      "localizations" : [
+        {
+          "description" : "Unlock all receipt skins, custom store name & clerk, 7-day receipt drawer, and home screen widgets forever.",
+          "displayName" : "Nothing Mart Pro",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "一次性解锁全部小票皮肤、自定义店名与收银员、7 天小票夹及桌面小组件。",
+          "displayName" : "无事便利店 Pro",
+          "locale" : "zh_CN"
+        }
+      ],
+      "productID" : "com.nothingmart.pro.lifetime",
+      "referenceName" : "Nothing Mart Pro Lifetime",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA"
+  },
+  "subscriptionGroups" : [],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}
