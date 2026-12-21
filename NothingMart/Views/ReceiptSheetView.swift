@@ -39,6 +39,10 @@ public struct ReceiptSheetView: View {
 
     private var zh: Bool { store.isZh }
 
+    private var barForeground: Color {
+        receipt.skin.isDarkBackdrop ? Color.white.opacity(0.84) : NothingTokens.ink
+    }
+
     public var body: some View {
         ZStack(alignment: .bottom) {
             receipt.skin.backdropColor.ignoresSafeArea()
@@ -51,14 +55,14 @@ public struct ReceiptSheetView: View {
                         VStack(spacing: 0) {
                             ReceiptPaperView(receipt: receipt)
                                 .shadow(
-                                    color: Color.black.opacity(receipt.skin.isDarkBackdrop ? 0.42 : 0.11),
-                                    radius: 14,
-                                    y: 8
+                                    color: Color.black.opacity(receipt.skin.isDarkBackdrop ? 0.45 : 0.12),
+                                    radius: 16,
+                                    y: 9
                                 )
                                 .offset(y: (1 - feedProgress) * -220)
                                 .opacity(feedProgress > 0.02 ? 1 : 0)
-                                .padding(.horizontal, 26)
-                                .padding(.top, 8)
+                                .padding(.horizontal, 28)
+                                .padding(.top, 5)
                                 .padding(.bottom, 28)
                         }
                     }
@@ -77,8 +81,8 @@ public struct ReceiptSheetView: View {
                     .foregroundStyle(NothingTokens.paper)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 9)
-                    .background(NothingTokens.ink.opacity(0.92), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .padding(.bottom, 86)
+                    .background(NothingTokens.ink)
+                    .padding(.bottom, 84)
                     .transition(.opacity)
             }
         }
@@ -87,9 +91,9 @@ public struct ReceiptSheetView: View {
         }
         .sheet(isPresented: $showingRenameSheet) {
             renameModal
-                .presentationDetents([.height(265)])
+                .presentationDetents([.height(260)])
                 .presentationDragIndicator(.visible)
-                .presentationCornerRadius(22)
+                .presentationCornerRadius(4)
         }
         .sheet(item: $sharePayload) { payload in
             ActivityShareSheet(items: [payload.image])
@@ -102,83 +106,87 @@ public struct ReceiptSheetView: View {
                 HapticsEngine.shared.buttonTap(enabled: store.preferences.hapticsEnabled)
                 dismiss()
             } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 12, weight: .semibold))
-                    Text(L10n.t("SHELF", "返回", isZh: zh))
-                        .font(NothingTokens.mono(11, weight: .semibold))
-                }
-                .foregroundStyle(receipt.skin.isDarkBackdrop ? Color.white.opacity(0.78) : NothingTokens.ink)
-                .padding(.vertical, 8)
-                .padding(.horizontal, 6)
+                Text(L10n.t("← SHEET", "← 返回", isZh: zh))
+                    .font(NothingTokens.mono(11.5, weight: .semibold))
+                    .foregroundStyle(barForeground)
+                    .padding(.vertical, 8)
             }
+            .buttonStyle(.plain)
 
             Spacer()
 
             Text(receipt.receiptNo)
                 .font(NothingTokens.mono(10.5))
-                .foregroundStyle(receipt.skin.isDarkBackdrop ? Color.white.opacity(0.55) : NothingTokens.inkSecondary)
+                .foregroundStyle(barForeground.opacity(0.6))
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 20)
         .padding(.top, 4)
         .padding(.bottom, 10)
     }
 
+    /// Direction A clean bottom bar: unboxed mono links on the left + single sharp ink CTA on the right.
     private var bottomActionBar: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 16) {
             if receipt.items.isEmpty {
-                actionButton(L10n.t("Back", "返回", isZh: zh), prominent: false) {
+                unboxedBarButton(L10n.t("Back", "返回", isZh: zh)) {
                     HapticsEngine.shared.buttonTap(enabled: store.preferences.hapticsEnabled)
                     dismiss()
                 }
-                actionButton(L10n.t("Share", "分享", isZh: zh), prominent: true) {
-                    triggerShare()
-                }
+                Spacer()
+                primaryShareButton
             } else {
-                actionButton(L10n.t("New Note", "换批语", isZh: zh), prominent: false) {
+                unboxedBarButton(L10n.t("Note", "换批语", isZh: zh)) {
                     HapticsEngine.shared.buttonTap(enabled: store.preferences.hapticsEnabled)
                     store.cycleVerdict()
                 }
 
-                actionButton(L10n.t("Rename", "换人名", isZh: zh), prominent: false) {
+                unboxedBarButton(L10n.t("Name", "换人名", isZh: zh)) {
                     HapticsEngine.shared.buttonTap(enabled: store.preferences.hapticsEnabled)
                     renameText = store.dayState.guestName
                     renameFriendMode = store.dayState.isFriendMode
                     showingRenameSheet = true
                 }
 
-                actionButton(L10n.t("Save", "存图", isZh: zh), prominent: false) {
+                unboxedBarButton(L10n.t("Save", "存图", isZh: zh)) {
                     Task {
                         await saveReceiptToPhotos()
                     }
                 }
 
-                actionButton(L10n.t("Share", "分享", isZh: zh), prominent: true) {
-                    triggerShare()
-                }
+                Spacer()
+
+                primaryShareButton
             }
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 20)
         .padding(.top, 10)
         .padding(.bottom, 14)
     }
 
-    private func actionButton(_ title: String, prominent: Bool, action: @escaping () -> Void) -> some View {
+    private func unboxedBarButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(NothingTokens.sans(13, weight: prominent ? .semibold : .medium))
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-                .foregroundStyle(prominent ? NothingTokens.paper : NothingTokens.ink)
-                .frame(maxWidth: .infinity)
-                .frame(height: 44)
+                .font(NothingTokens.mono(12.5, weight: .medium))
+                .foregroundStyle(barForeground)
+                .frame(minHeight: 42)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var primaryShareButton: some View {
+        Button {
+            triggerShare()
+        } label: {
+            Text(L10n.t("SHARE", "分享", isZh: zh))
+                .font(NothingTokens.mono(12, weight: .bold))
+                .tracking(1.1)
+                .foregroundStyle(receipt.skin.isDarkBackdrop ? NothingTokens.ink : NothingTokens.paper)
+                .padding(.horizontal, 22)
+                .frame(height: 42)
                 .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(prominent ? NothingTokens.ink : NothingTokens.paper)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .stroke(prominent ? Color.clear : NothingTokens.hairline, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                        .fill(receipt.skin.isDarkBackdrop ? NothingTokens.paper : NothingTokens.ink)
                 )
         }
         .buttonStyle(.plain)
@@ -187,11 +195,12 @@ public struct ReceiptSheetView: View {
     private var renameModal: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text(L10n.t("Guest", "顾客", isZh: zh))
-                    .font(NothingTokens.sans(18, weight: .bold))
+                Text(L10n.t("GUEST", "顾客", isZh: zh))
+                    .font(NothingTokens.mono(13, weight: .bold))
+                    .tracking(0.8)
                     .foregroundStyle(NothingTokens.ink)
                 Spacer()
-                Button(L10n.t("Random", "随机", isZh: zh)) {
+                Button(L10n.t("RANDOM", "随机", isZh: zh)) {
                     store.cycleGuestPreset()
                     renameText = store.dayState.guestName
                     renameFriendMode = false
@@ -201,31 +210,38 @@ public struct ReceiptSheetView: View {
             }
 
             TextField(L10n.t("Name", "名字", isZh: zh), text: $renameText)
-                .font(NothingTokens.sans(15))
+                .font(NothingTokens.mono(14))
                 .padding(.horizontal, 12)
                 .frame(height: 44)
                 .background(NothingTokens.paper)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .stroke(NothingTokens.hairline, lineWidth: 1)
+                    Rectangle()
+                        .stroke(NothingTokens.gridBorder, lineWidth: 1)
                 )
 
-            Toggle(L10n.t("Friend Mode", "朋友代开", isZh: zh), isOn: $renameFriendMode)
-                .font(NothingTokens.sans(14, weight: .medium))
-                .foregroundStyle(NothingTokens.ink)
-                .toggleStyle(InkToggleStyle())
+            HStack {
+                Text(L10n.t("FRIEND MODE", "朋友代开", isZh: zh))
+                    .font(NothingTokens.mono(12.5, weight: .medium))
+                    .foregroundStyle(NothingTokens.ink)
+                Spacer()
+                SquareCheckboxToggle(
+                    isOn: $renameFriendMode,
+                    onLabel: zh ? "开" : "ON",
+                    offLabel: zh ? "关" : "OFF"
+                )
+            }
 
             Button {
                 store.updateGuest(name: renameText, isFriendMode: renameFriendMode)
                 showingRenameSheet = false
             } label: {
-                Text(L10n.t("DONE", "确定", isZh: zh))
-                    .font(NothingTokens.mono(13, weight: .bold))
-                    .tracking(1)
+                Text(L10n.t("UPDATE  →", "更新小票  →", isZh: zh))
+                    .font(NothingTokens.mono(12.5, weight: .bold))
+                    .tracking(1.1)
                     .foregroundStyle(NothingTokens.paper)
                     .frame(maxWidth: .infinity)
                     .frame(height: 46)
-                    .background(NothingTokens.ink, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                    .background(TicketNotchButtonShape(cornerRadius: 2, notchRadius: 5).fill(NothingTokens.ink))
             }
             .buttonStyle(.plain)
         }
@@ -278,13 +294,13 @@ public struct ReceiptSheetView: View {
     }
 
     private func flashToast(_ message: String) {
-        withAnimation(.easeOut(duration: 0.2)) {
+        withAnimation(.easeOut(duration: 0.16)) {
             localToast = message
         }
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(1.8))
             if localToast == message {
-                withAnimation(.easeOut(duration: 0.2)) {
+                withAnimation(.easeOut(duration: 0.16)) {
                     localToast = nil
                 }
             }

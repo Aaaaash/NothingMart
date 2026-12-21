@@ -9,16 +9,24 @@ public struct HomeShelfView: View {
     @State private var showingDrawer = false
     @State private var printButtonPulse = false
 
-    private let columns = [
-        GridItem(.flexible(), spacing: 10),
-        GridItem(.flexible(), spacing: 10)
-    ]
-
     public init(store: RegisterStore) {
         self.store = store
     }
 
     private var zh: Bool { store.isZh }
+
+    /// Pair shelf items into 2-column rows for a true zero-gap, shared-1px-border Swiss printed table.
+    private var shelfRows: [[(Int, DontDoItem)]] {
+        let indexed = Array(store.dayState.shelfItems.enumerated())
+        var rows: [[(Int, DontDoItem)]] = []
+        var idx = 0
+        while idx < indexed.count {
+            let end = min(idx + 2, indexed.count)
+            rows.append(Array(indexed[idx..<end]))
+            idx += 2
+        }
+        return rows
+    }
 
     public var body: some View {
         ZStack(alignment: .bottom) {
@@ -30,17 +38,24 @@ public struct HomeShelfView: View {
                         topBar
                             .padding(.top, 8)
 
-                        headerSection
+                        Rectangle()
+                            .fill(NothingTokens.gridBorder)
+                            .frame(height: 1)
+                            .padding(.top, 10)
+
+                        masthead
                             .padding(.top, 14)
+                            .padding(.bottom, 14)
 
-                        statusStrip
-                            .padding(.top, 8)
-                            .padding(.bottom, 12)
+                        Rectangle()
+                            .fill(NothingTokens.ink)
+                            .frame(height: 1.5)
+                            .padding(.bottom, 14)
 
-                        shelfGrid
+                        tallyTable
                     }
                     .padding(.horizontal, 18)
-                    .padding(.bottom, 16)
+                    .padding(.bottom, 18)
                 }
 
                 bottomDock
@@ -52,17 +67,17 @@ public struct HomeShelfView: View {
                     .foregroundStyle(NothingTokens.paper)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 9)
-                    .background(NothingTokens.ink.opacity(0.92), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .padding(.bottom, 126)
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    .background(NothingTokens.ink)
+                    .padding(.bottom, 118)
+                    .transition(.opacity)
             }
         }
-        .animation(.easeOut(duration: 0.2), value: store.toastMessage)
+        .animation(.easeOut(duration: 0.16), value: store.toastMessage)
         .sheet(isPresented: $showingAddOwn) {
             AddOwnSheetView(store: store)
-                .presentationDetents([.height(410), .large])
+                .presentationDetents([.height(415), .large])
                 .presentationDragIndicator(.visible)
-                .presentationCornerRadius(22)
+                .presentationCornerRadius(4)
         }
         .fullScreenCover(isPresented: $showingReceipt) {
             ReceiptSheetView(store: store)
@@ -85,6 +100,7 @@ public struct HomeShelfView: View {
         HStack(spacing: 10) {
             Text(L10n.topDateString(for: store.currentDate, isZh: zh))
                 .font(NothingTokens.mono(10.5, weight: .medium))
+                .tracking(0.3)
                 .foregroundStyle(NothingTokens.inkSecondary)
 
             Spacer()
@@ -95,11 +111,12 @@ public struct HomeShelfView: View {
                         HapticsEngine.shared.buttonTap(enabled: store.preferences.hapticsEnabled)
                         showingDrawer = true
                     } label: {
-                        Image(systemName: "tray")
-                            .font(.system(size: 13, weight: .medium))
+                        Text("[\(store.savedReceipts.count)]")
+                            .font(NothingTokens.mono(10.5, weight: .semibold))
                             .foregroundStyle(NothingTokens.inkSecondary)
-                            .frame(width: 28, height: 28)
+                            .padding(.vertical, 4)
                     }
+                    .buttonStyle(.plain)
                     .accessibilityLabel(L10n.t("Saved receipts", "小票夹", isZh: zh))
                 }
 
@@ -107,88 +124,144 @@ public struct HomeShelfView: View {
                     HapticsEngine.shared.buttonTap(enabled: store.preferences.hapticsEnabled)
                     showingSettings = true
                 } label: {
-                    HStack(spacing: 4) {
-                        Text(store.effectiveStoreName)
-                            .font(NothingTokens.mono(10.5, weight: .semibold))
-                            .tracking(0.5)
-                        Image(systemName: "slider.horizontal.3")
-                            .font(.system(size: 11, weight: .medium))
-                    }
-                    .foregroundStyle(NothingTokens.inkSecondary)
-                    .padding(.vertical, 4)
+                    Text("\(store.effectiveStoreName) [≡]")
+                        .font(NothingTokens.mono(10.5, weight: .semibold))
+                        .tracking(0.4)
+                        .foregroundStyle(NothingTokens.ink)
+                        .padding(.vertical, 4)
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel(L10n.t("Settings", "设置", isZh: zh))
             }
         }
     }
 
-    private var headerSection: some View {
-        Text(L10n.t("Today's Don't-Do List", "今日未完成清单", isZh: zh))
-            .font(NothingTokens.sans(27, weight: .bold))
-            .tracking(-0.4)
-            .foregroundStyle(NothingTokens.ink)
-    }
-
-    private var statusStrip: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(
-                zh
-                    ? "已入账 \(store.loggedCount) 件 · 0 元"
-                    : "\(store.loggedCount) LOGGED · $0.00"
-            )
-            .font(NothingTokens.mono(11, weight: .medium))
-            .tracking(0.4)
-            .foregroundStyle(NothingTokens.inkSecondary)
-
-            Rectangle()
-                .fill(NothingTokens.hairline.opacity(0.85))
-                .frame(height: 1)
-        }
-    }
-
-    private var shelfGrid: some View {
-        LazyVGrid(columns: columns, spacing: 10) {
-            ForEach(store.dayState.shelfItems) { item in
-                ShelfItemCard(
-                    item: item,
-                    logged: store.loggedRecord(for: item.id),
-                    hapticsEnabled: store.preferences.hapticsEnabled
-                ) {
-                    store.toggleItem(item)
+    private var masthead: some View {
+        HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: -2) {
+                if zh {
+                    Text("今日")
+                        .font(NothingTokens.sans(32, weight: .heavy))
+                        .tracking(-0.8)
+                    Text("无事清单")
+                        .font(NothingTokens.sans(32, weight: .heavy))
+                        .tracking(-0.8)
+                } else {
+                    Text("NOTHING")
+                        .font(NothingTokens.sans(31, weight: .heavy))
+                        .tracking(-0.9)
+                    Text("DONE")
+                        .font(NothingTokens.sans(31, weight: .heavy))
+                        .tracking(-0.9)
                 }
             }
+            .foregroundStyle(NothingTokens.ink)
+
+            Spacer()
+
+            // Sharp architectural tally counter box
+            VStack(alignment: .trailing, spacing: 4) {
+                Text(String(format: "%02d / %02d", store.loggedCount, store.dayState.shelfItems.count))
+                    .font(NothingTokens.mono(15, weight: .bold))
+                    .foregroundStyle(NothingTokens.ink)
+
+                Text(zh ? "¥0.00" : "$0.00")
+                    .font(NothingTokens.mono(14, weight: .semibold))
+                    .foregroundStyle(NothingTokens.inkSecondary)
+            }
+            .padding(.horizontal, 13)
+            .padding(.vertical, 10)
+            .background(NothingTokens.canvasBg)
+            .overlay(
+                Rectangle()
+                    .stroke(NothingTokens.ink, lineWidth: 1.2)
+            )
         }
+    }
+
+    /// Zero-radius, zero-gap 2-column Swiss printed dim-sum tally table with shared 1px borders.
+    private var tallyTable: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(shelfRows.enumerated()), id: \.offset) { rowIdx, row in
+                if rowIdx > 0 {
+                    Rectangle()
+                        .fill(NothingTokens.gridBorder)
+                        .frame(height: 1)
+                }
+
+                HStack(spacing: 0) {
+                    TallyGridCell(
+                        index: row[0].0 + 1,
+                        item: row[0].1,
+                        logged: store.loggedRecord(for: row[0].1.id),
+                        hapticsEnabled: store.preferences.hapticsEnabled
+                    ) {
+                        store.toggleItem(row[0].1)
+                    }
+
+                    Rectangle()
+                        .fill(NothingTokens.gridBorder)
+                        .frame(width: 1)
+
+                    if row.count > 1 {
+                        TallyGridCell(
+                            index: row[1].0 + 1,
+                            item: row[1].1,
+                            logged: store.loggedRecord(for: row[1].1.id),
+                            hapticsEnabled: store.preferences.hapticsEnabled
+                        ) {
+                            store.toggleItem(row[1].1)
+                        }
+                    } else {
+                        // Clean empty slot when odd number of custom items
+                        Color.clear
+                            .frame(maxWidth: .infinity, minHeight: 132)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .overlay(
+            Rectangle()
+                .stroke(NothingTokens.gridBorder, lineWidth: 1.2)
+        )
     }
 
     private var bottomDock: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 8) {
-                utilityButton(title: L10n.t("Add Own", "记一件", isZh: zh), systemImage: "plus") {
+        VStack(spacing: 12) {
+            // Unboxed printed typography links — zero pill borders!
+            HStack(spacing: 0) {
+                unboxedAction(L10n.t("+ Add", "+ 记一件", isZh: zh)) {
                     HapticsEngine.shared.buttonTap(enabled: store.preferences.hapticsEnabled)
                     showingAddOwn = true
                 }
 
-                utilityButton(
-                    title: store.allShelfSelected
-                        ? L10n.t("Clear", "清空", isZh: zh)
-                        : L10n.t("Comp All", "全部免单", isZh: zh),
-                    systemImage: store.allShelfSelected ? "xmark" : "checkmark"
+                Spacer()
+
+                unboxedAction(
+                    store.allShelfSelected
+                        ? L10n.t("Clear All", "清空", isZh: zh)
+                        : L10n.t("Comp All", "全部免单", isZh: zh)
                 ) {
                     HapticsEngine.shared.cardStamp(enabled: store.preferences.hapticsEnabled)
                     store.toggleCompAll()
                 }
 
-                utilityButton(title: L10n.t("Shuffle", "换一批", isZh: zh), systemImage: "shuffle") {
+                Spacer()
+
+                unboxedAction(L10n.t("Shuffle", "换一批", isZh: zh)) {
                     HapticsEngine.shared.buttonTap(enabled: store.preferences.hapticsEnabled)
-                    withAnimation(.easeInOut(duration: 0.16)) {
+                    withAnimation(.easeInOut(duration: 0.14)) {
                         store.shuffleUnselected()
                     }
                 }
             }
+            .padding(.horizontal, 14)
 
+            // Single heavy architectural CTA with side ticket tear-notches
             Button {
                 HapticsEngine.shared.cardStamp(enabled: store.preferences.hapticsEnabled)
-                withAnimation(.easeInOut(duration: 0.1)) {
+                withAnimation(.easeInOut(duration: 0.08)) {
                     printButtonPulse = true
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
@@ -197,17 +270,17 @@ public struct HomeShelfView: View {
                     showingReceipt = true
                 }
             } label: {
-                Text(L10n.t("PRINT RECEIPT", "打印今日小票", isZh: zh))
+                Text(L10n.t("PRINT RECEIPT  →", "打印今日小票  →", isZh: zh))
                     .font(NothingTokens.mono(13.5, weight: .bold))
-                    .tracking(zh ? 2.0 : 1.2)
+                    .tracking(zh ? 1.8 : 1.3)
                     .foregroundStyle(NothingTokens.paper)
                     .frame(maxWidth: .infinity)
                     .frame(height: 50)
                     .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        TicketNotchButtonShape(cornerRadius: 2, notchRadius: 5.5)
                             .fill(NothingTokens.ink)
                     )
-                    .opacity(printButtonPulse ? 0.82 : 1.0)
+                    .opacity(printButtonPulse ? 0.8 : 1.0)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(L10n.t("Print receipt", "打印今日小票", isZh: zh))
@@ -215,36 +288,17 @@ public struct HomeShelfView: View {
         .padding(.horizontal, 18)
         .padding(.top, 10)
         .padding(.bottom, 12)
-        .background(
-            NothingTokens.canvasBg
-                .overlay(alignment: .top) {
-                    Rectangle()
-                        .fill(NothingTokens.hairline.opacity(0.45))
-                        .frame(height: 1)
-                }
-        )
+        .background(NothingTokens.canvasBg)
     }
 
-    private func utilityButton(title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+    private func unboxedAction(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 4) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 11, weight: .medium))
-                Text(title)
-                    .font(NothingTokens.sans(12.5, weight: .medium))
-                    .lineLimit(1)
-            }
-            .foregroundStyle(NothingTokens.ink)
-            .frame(maxWidth: .infinity)
-            .frame(height: 44)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(NothingTokens.paper)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .stroke(NothingTokens.hairline, lineWidth: 1)
-            )
+            Text(title)
+                .font(NothingTokens.mono(12.5, weight: .medium))
+                .foregroundStyle(NothingTokens.ink)
+                .frame(minHeight: 40)
+                .padding(.horizontal, 6)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -266,37 +320,30 @@ public struct HomeShelfView: View {
     }
 }
 
-private struct ShelfItemCard: View {
+private struct TallyGridCell: View {
+    let index: Int
     let item: DontDoItem
     let logged: LoggedItem?
     let hapticsEnabled: Bool
     let onTap: () -> Void
-
-    @State private var pressed = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isSelected: Bool { logged != nil }
 
     var body: some View {
         Button {
             HapticsEngine.shared.cardStamp(enabled: hapticsEnabled)
-            if !reduceMotion {
-                withAnimation(.spring(response: 0.16, dampingFraction: 0.65)) {
-                    pressed = true
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.11) {
-                    withAnimation(.spring(response: 0.18, dampingFraction: 0.72)) {
-                        pressed = false
-                    }
-                }
-            }
             onTap()
         } label: {
             ZStack(alignment: .bottomTrailing) {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(String(format: "%02d", index))
+                        .font(NothingTokens.mono(10, weight: .medium))
+                        .foregroundStyle(NothingTokens.inkSecondary)
+
                     Text(item.name)
-                        .font(NothingTokens.sans(15.5, weight: .semibold))
+                        .font(NothingTokens.sans(15.5, weight: .bold))
                         .foregroundStyle(NothingTokens.ink)
+                        .strikethrough(isSelected, color: NothingTokens.ink)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -306,43 +353,44 @@ private struct ShelfItemCard: View {
                         .lineLimit(3)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Spacer(minLength: 22)
+                    Spacer(minLength: 24)
                 }
                 .padding(.horizontal, 12)
-                .padding(.top, 12)
+                .padding(.top, 11)
                 .padding(.bottom, 12)
-                .frame(maxWidth: .infinity, minHeight: 126, alignment: .topLeading)
+                .frame(maxWidth: .infinity, minHeight: 132, alignment: .topLeading)
 
                 if let logged {
+                    // Sharp 0px-radius printed ink stamp
                     Text(logged.stamp)
                         .font(NothingTokens.mono(9.5, weight: .bold))
-                        .tracking(0.5)
+                        .tracking(0.6)
                         .foregroundStyle(NothingTokens.ink)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 3)
-                        .background(NothingTokens.paperSelected.opacity(0.95))
+                        .background(NothingTokens.paperSelected)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                .stroke(NothingTokens.ink, lineWidth: 1.2)
+                            Rectangle()
+                                .stroke(NothingTokens.ink, lineWidth: 1.3)
                         )
-                        .rotationEffect(.degrees(-6))
+                        .rotationEffect(.degrees(-5))
                         .padding(.trailing, 10)
                         .padding(.bottom, 10)
-                        .transition(.scale(scale: 1.25).combined(with: .opacity))
+                        .transition(.scale(scale: 1.18).combined(with: .opacity))
+                } else {
+                    // Minimal empty square tally box
+                    Rectangle()
+                        .stroke(NothingTokens.inkSecondary.opacity(0.65), lineWidth: 1)
+                        .frame(width: 13, height: 13)
+                        .padding(.trailing, 11)
+                        .padding(.bottom, 11)
                 }
             }
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(isSelected ? NothingTokens.paperSelected : NothingTokens.paper)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .stroke(isSelected ? NothingTokens.ink.opacity(0.32) : NothingTokens.hairline, lineWidth: 1)
-            )
-            .scaleEffect(pressed ? 0.96 : 1.0)
+            .background(isSelected ? NothingTokens.paperSelected : NothingTokens.canvasBg)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .animation(.easeOut(duration: 0.14), value: isSelected)
+        .animation(.easeOut(duration: 0.12), value: isSelected)
         .accessibilityLabel("\(item.name), \(isSelected ? (logged?.stamp ?? "logged") : "open")")
     }
 }

@@ -26,6 +26,8 @@
 	<true/>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Nothing Mart uses your photo library only when you choose to save a receipt image.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Nothing Mart uses your photo library only when you choose to save a receipt image.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

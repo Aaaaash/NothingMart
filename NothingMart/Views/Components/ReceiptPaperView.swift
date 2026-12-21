@@ -21,13 +21,13 @@ public struct ReceiptPaperView: View {
                     .multilineTextAlignment(.center)
 
                 Text(receipt.subtitle)
-                    .font(NothingTokens.mono(10, weight: .medium))
+                    .font(NothingTokens.mono(9.5, weight: .medium))
                     .tracking(0.8)
                     .foregroundStyle(skin.secondaryInkColor)
                     .multilineTextAlignment(.center)
 
                 Text(receipt.receiptNo)
-                    .font(NothingTokens.mono(10, weight: .regular))
+                    .font(NothingTokens.mono(9.5, weight: .regular))
                     .foregroundStyle(skin.secondaryInkColor)
                     .padding(.top, 1)
             }
@@ -62,7 +62,7 @@ public struct ReceiptPaperView: View {
 
             DashedRule(color: skin.ruleColor)
 
-            // Line Items or Empty State
+            // Numbered Line Items or Empty State
             if receipt.items.isEmpty {
                 Text(zh ? "（ 今日为空 ）" : "( EMPTY )")
                     .font(NothingTokens.mono(11, weight: .medium))
@@ -71,23 +71,26 @@ public struct ReceiptPaperView: View {
                     .padding(.vertical, 14)
             } else {
                 VStack(alignment: .leading, spacing: 10) {
-                    ForEach(receipt.items) { item in
+                    ForEach(Array(receipt.items.enumerated()), id: \.element.id) { idx, item in
                         VStack(alignment: .leading, spacing: 2) {
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text(String(format: "%02d", idx + 1))
+                                    .font(NothingTokens.mono(10))
+                                    .foregroundStyle(skin.secondaryInkColor)
                                 Text(zh ? item.name : item.name.uppercased())
                                     .font(NothingTokens.mono(11.5, weight: .semibold))
                                     .foregroundStyle(skin.inkColor)
                                     .lineLimit(1)
                                 Spacer(minLength: 6)
                                 Text("[\(item.stamp)]")
-                                    .font(NothingTokens.mono(10.5, weight: .medium))
+                                    .font(NothingTokens.mono(10, weight: .medium))
                                     .foregroundStyle(skin.inkColor)
                             }
                             Text(item.desc)
                                 .font(NothingTokens.mono(10))
                                 .foregroundStyle(skin.secondaryInkColor)
                                 .fixedSize(horizontal: false, vertical: true)
-                                .padding(.leading, 6)
+                                .padding(.leading, 20)
                         }
                     }
                 }
@@ -111,7 +114,7 @@ public struct ReceiptPaperView: View {
                     Text(zh ? "实付" : "TOTAL PAID")
                         .font(NothingTokens.mono(11.5, weight: .bold))
                     Spacer()
-                    Text(zh ? "0 元（本来也没打算付）" : "$0.00")
+                    Text(zh ? "¥0.00" : "$0.00")
                         .font(NothingTokens.mono(11.5, weight: .bold))
                 }
                 .foregroundStyle(skin.inkColor)

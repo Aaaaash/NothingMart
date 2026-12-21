@@ -1,18 +1,17 @@
 import SwiftUI
 
 public enum NothingTokens {
-    // Core Paper & Ink Palette (strictly zero red, zero green checkmarks, zero gradients)
-    public static let canvasBg = Color(hex: 0xF3EEE2)
-    public static let receiptBackdrop = Color(hex: 0xE7DFCE)
-    public static let paper = Color(hex: 0xFFFDF5)
-    public static let paperSelected = Color(hex: 0xEAE3D2)
-    public static let ink = Color(hex: 0x221E18)
-    public static let inkSecondary = Color(hex: 0x7E7362)
-    public static let hairline = Color(hex: 0xCFC4AF)
-    public static let slotDark = Color(hex: 0x26221C)
-    public static let slotRim = Color(hex: 0x463F35)
+    // Direction A: Swiss Editorial Tally Sheet / Tactile Newsprint Palette (zero red, zero gradients)
+    public static let canvasBg = Color(hex: 0xF4EFE4)
+    public static let receiptBackdrop = Color(hex: 0xDCD4C2)
+    public static let paper = Color(hex: 0xFFFDF7)
+    public static let paperSelected = Color(hex: 0xE7E0CF)
+    public static let ink = Color(hex: 0x1D1A15)
+    public static let inkSecondary = Color(hex: 0x7A7162)
+    public static let gridRule = Color(hex: 0x1D1A15, opacity: 0.24)
+    public static let gridBorder = Color(hex: 0x1D1A15, opacity: 0.85)
+    public static let hairline = Color(hex: 0xC9BFA9)
 
-    // Typography
     public static func mono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
         .system(size: size, weight: weight, design: .monospaced)
     }
@@ -59,7 +58,7 @@ public enum ReceiptSkin: String, Codable, CaseIterable, Identifiable, Sendable {
 
     public var paperColor: Color {
         switch self {
-        case .daylight: return Color(hex: 0xFFFDF5)
+        case .daylight: return Color(hex: 0xFFFDF7)
         case .threeAM: return Color(hex: 0xF7F7F5)
         case .cyber: return Color(hex: 0x111412)
         case .cornerStore: return Color(hex: 0xF6ECCE)
@@ -68,16 +67,16 @@ public enum ReceiptSkin: String, Codable, CaseIterable, Identifiable, Sendable {
 
     public var backdropColor: Color {
         switch self {
-        case .daylight: return Color(hex: 0xE7DFCE)
+        case .daylight: return Color(hex: 0xDCD4C2)
         case .threeAM: return Color(hex: 0x1A1917)
         case .cyber: return Color(hex: 0x090C0A)
-        case .cornerStore: return Color(hex: 0xDFD3B4)
+        case .cornerStore: return Color(hex: 0xD9CCB0)
         }
     }
 
     public var inkColor: Color {
         switch self {
-        case .daylight: return Color(hex: 0x221E18)
+        case .daylight: return Color(hex: 0x1D1A15)
         case .threeAM: return Color(hex: 0x181818)
         case .cyber: return Color(hex: 0x7ED984)
         case .cornerStore: return Color(hex: 0x35291E)
@@ -86,7 +85,7 @@ public enum ReceiptSkin: String, Codable, CaseIterable, Identifiable, Sendable {
 
     public var secondaryInkColor: Color {
         switch self {
-        case .daylight: return Color(hex: 0x7E7362)
+        case .daylight: return Color(hex: 0x7A7162)
         case .threeAM: return Color(hex: 0x676767)
         case .cyber: return Color(hex: 0x4E8E53)
         case .cornerStore: return Color(hex: 0x7A6852)
@@ -95,7 +94,7 @@ public enum ReceiptSkin: String, Codable, CaseIterable, Identifiable, Sendable {
 
     public var ruleColor: Color {
         switch self {
-        case .daylight: return Color(hex: 0xCFC4AF)
+        case .daylight: return Color(hex: 0xC9BFA9)
         case .threeAM: return Color(hex: 0xCCCCCC)
         case .cyber: return Color(hex: 0x264429)
         case .cornerStore: return Color(hex: 0xC6B48F)

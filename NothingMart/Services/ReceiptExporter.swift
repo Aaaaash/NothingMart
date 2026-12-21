@@ -8,13 +8,33 @@ public enum ExportSaveResult: Sendable {
     case failed
 }
 
+/// PhotoKit invokes `performChanges` and its completion handler on a private background queue.
+/// Keeping this helper `nonisolated` prevents Swift 6 MainActor executor assertions (`_dispatch_assert_queue_fail`).
+private func writePNGDataToPhotos(_ pngData: Data) async -> ExportSaveResult {
+    let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+    guard status == .authorized || status == .limited else {
+        return .permissionDenied
+    }
+
+    return await withCheckedContinuation { continuation in
+        PHPhotoLibrary.shared().performChanges({
+            let request = PHAssetCreationRequest.forAsset()
+            let options = PHAssetResourceCreationOptions()
+            options.uniformTypeIdentifier = "public.png"
+            request.addResource(with: .photo, data: pngData, options: options)
+        }, completionHandler: { success, _ in
+            continuation.resume(returning: success ? .saved : .failed)
+        })
+    }
+}
+
 @MainActor
 public enum ReceiptExporter {
-    /// Renders a crisp 1080px-wide adaptive-height PNG suitable for Instagram/TikTok/Messages.
+    /// Renders a crisp 1080px-wide adaptive-height PNG suitable for sharing or saving.
     /// For <= 5 items, maintains a balanced 3:4 portrait frame; for longer receipts, expands naturally.
     public static func renderImage(for receipt: ReceiptPresentation) -> UIImage? {
         let exportWidth: CGFloat = 360 // rendered at @3x -> 1080px exact width
-        let minHeight: CGFloat = receipt.items.count <= 5 ? 480 : 0 // 3:4 minimum for concise receipts
+        let minHeight: CGFloat = receipt.items.count <= 5 ? 480 : 0
 
         let content = ZStack {
             receipt.skin.backdropColor
@@ -36,17 +56,9 @@ public enum ReceiptExporter {
     }
 
     public static func saveToPhotos(_ image: UIImage) async -> ExportSaveResult {
-        let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
-        guard status == .authorized || status == .limited else {
-            return .permissionDenied
+        guard let pngData = image.pngData() else {
+            return .failed
         }
-
-        return await withCheckedContinuation { continuation in
-            PHPhotoLibrary.shared().performChanges {
-                PHAssetChangeRequest.creationRequestForAsset(from: image)
-            } completionHandler: { success, _ in
-                continuation.resume(returning: success ? .saved : .failed)
-            }
-        }
+        return await writePNGDataToPhotos(pngData)
     }
 }

@@ -16,47 +16,173 @@ public struct SettingsView: View {
     public var body: some View {
         NavigationStack {
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 18) {
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(zh ? "无事便利店" : "NOTHING MART")
-                                .font(NothingTokens.mono(10.5, weight: .semibold))
-                                .tracking(0.6)
-                                .foregroundStyle(NothingTokens.inkSecondary)
-
-                            Text(L10n.t("Settings", "设置", isZh: zh))
-                                .font(NothingTokens.sans(30, weight: .bold))
-                                .tracking(-0.5)
-                                .foregroundStyle(NothingTokens.ink)
-                        }
+                VStack(alignment: .leading, spacing: 0) {
+                    // Swiss Index Header
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(L10n.t("INDEX / SETTINGS", "索引 / 设置", isZh: zh))
+                            .font(NothingTokens.mono(14, weight: .bold))
+                            .tracking(1.0)
+                            .foregroundStyle(NothingTokens.ink)
 
                         Spacer()
 
                         Button {
                             dismiss()
                         } label: {
-                            Text(L10n.t("Done", "完成", isZh: zh))
-                                .font(NothingTokens.sans(14.5, weight: .semibold))
+                            Text(L10n.t("CLOSE", "关闭", isZh: zh))
+                                .font(NothingTokens.mono(12, weight: .semibold))
                                 .foregroundStyle(NothingTokens.ink)
-                                .padding(.horizontal, 14)
-                                .frame(height: 34)
-                                .background(NothingTokens.paper, in: Capsule())
+                                .padding(.vertical, 8)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.top, 18)
+                    .padding(.bottom, 12)
+
+                    Rectangle()
+                        .fill(NothingTokens.ink)
+                        .frame(height: 1.5)
+
+                    // 01 SKIN
+                    NavigationLink {
+                        SkinPickerView(store: store)
+                    } label: {
+                        indexLinkRow(
+                            num: "01",
+                            label: L10n.t("SKIN", "小票皮肤", isZh: zh),
+                            value: store.preferences.skin.displayName(isZh: zh)
+                        )
+                    }
+                    .buttonStyle(.plain)
+
+                    rowRule
+
+                    // 02 CLERK
+                    NavigationLink {
+                        ClerkPickerView(store: store)
+                    } label: {
+                        let clerkVal = zh ? store.effectiveClerkDisplay : store.effectiveClerkDisplay.capitalized
+                        indexLinkRow(
+                            num: "02",
+                            label: L10n.t("CLERK", "收银员", isZh: zh),
+                            value: clerkVal
+                        )
+                    }
+                    .buttonStyle(.plain)
+
+                    rowRule
+
+                    // 03 LANGUAGE
+                    Menu {
+                        ForEach(AppLanguage.allCases) { lang in
+                            Button {
+                                store.preferences.language = lang
+                            } label: {
+                                if store.preferences.language == lang {
+                                    Label(lang.displayLabel(inZh: zh), systemImage: "checkmark")
+                                } else {
+                                    Text(lang.displayLabel(inZh: zh))
+                                }
+                            }
+                        }
+                    } label: {
+                        indexLinkRow(
+                            num: "03",
+                            label: L10n.t("LANGUAGE", "语言", isZh: zh),
+                            value: store.preferences.language.displayLabel(inZh: zh)
+                        )
+                    }
+                    .buttonStyle(.plain)
+
+                    rowRule
+
+                    // 04 7-DAY BOX
+                    indexToggleRow(
+                        num: "04",
+                        label: L10n.t("7-DAY BOX", "最近 7 天小票", isZh: zh),
+                        isOn: $store.preferences.keepSevenDayBox
+                    )
+
+                    if store.preferences.keepSevenDayBox && !store.savedReceipts.isEmpty {
+                        rowRule
+                        Button {
+                            showingDrawer = true
+                        } label: {
+                            indexLinkRow(
+                                num: "04b",
+                                label: L10n.t("DRAWER", "打开小票夹", isZh: zh),
+                                value: zh ? "\(store.savedReceipts.count) 张" : "\(store.savedReceipts.count)"
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    rowRule
+
+                    // 05 HAPTICS
+                    indexToggleRow(
+                        num: "05",
+                        label: L10n.t("HAPTICS", "出纸触感", isZh: zh),
+                        isOn: $store.preferences.hapticsEnabled
+                    )
+
+                    rowRule
+
+                    // 06 STORE NAME (inline editorial field — zero floating card)
+                    HStack(spacing: 10) {
+                        Text("06")
+                            .font(NothingTokens.mono(11.5))
+                            .foregroundStyle(NothingTokens.inkSecondary)
+                        Text(L10n.t("STORE NAME", "店名", isZh: zh))
+                            .font(NothingTokens.mono(12.5, weight: .medium))
+                            .foregroundStyle(NothingTokens.ink)
+                        DotLeader()
+                        TextField(
+                            zh ? "无事便利店" : "NOTHING MART",
+                            text: $store.preferences.customStoreName
+                        )
+                        .font(NothingTokens.mono(12.5, weight: .semibold))
+                        .foregroundStyle(NothingTokens.ink)
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: 150)
+                    }
+                    .frame(height: 54)
+
+                    rowRule
+
+                    // 07 CLEAR TODAY
+                    HStack(spacing: 10) {
+                        Text("07")
+                            .font(NothingTokens.mono(11.5))
+                            .foregroundStyle(NothingTokens.inkSecondary)
+                        Text(L10n.t("CLEAR TODAY", "清空今日", isZh: zh))
+                            .font(NothingTokens.mono(12.5, weight: .medium))
+                            .foregroundStyle(NothingTokens.ink)
+                        DotLeader()
+                        Button {
+                            confirmClearRegister = true
+                        } label: {
+                            Text(L10n.t("RESET", "清空", isZh: zh))
+                                .font(NothingTokens.mono(11, weight: .bold))
+                                .tracking(0.6)
+                                .foregroundStyle(NothingTokens.ink)
+                                .padding(.horizontal, 12)
+                                .frame(height: 30)
                                 .overlay(
-                                    Capsule()
-                                        .stroke(NothingTokens.hairline, lineWidth: 1)
+                                    Rectangle()
+                                        .stroke(NothingTokens.ink, lineWidth: 1.1)
                                 )
                         }
                         .buttonStyle(.plain)
-                        .padding(.top, 6)
                     }
+                    .frame(height: 54)
 
-                    settingsGroup
-
-                    customStoreSection
+                    Rectangle()
+                        .fill(NothingTokens.ink)
+                        .frame(height: 1.2)
                 }
-                .padding(.horizontal, 18)
-                .padding(.top, 18)
-                .padding(.bottom, 28)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 32)
             }
             .background(NothingTokens.canvasBg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
@@ -76,142 +202,48 @@ public struct SettingsView: View {
         }
     }
 
-    private var settingsGroup: some View {
-        VStack(spacing: 0) {
-            NavigationLink {
-                SkinPickerView(store: store)
-            } label: {
-                rowContent(title: L10n.t("Receipt Skin", "小票皮肤", isZh: zh), value: store.preferences.skin.displayName(isZh: zh))
-            }
-            .buttonStyle(.plain)
-
-            rowDivider
-
-            NavigationLink {
-                ClerkPickerView(store: store)
-            } label: {
-                let clerkVal = zh ? store.effectiveClerkDisplay : store.effectiveClerkDisplay.capitalized
-                rowContent(title: L10n.t("Clerk", "收银员", isZh: zh), value: clerkVal)
-            }
-            .buttonStyle(.plain)
-
-            rowDivider
-
-            Menu {
-                ForEach(AppLanguage.allCases) { lang in
-                    Button {
-                        store.preferences.language = lang
-                    } label: {
-                        if store.preferences.language == lang {
-                            Label(lang.displayLabel(inZh: zh), systemImage: "checkmark")
-                        } else {
-                            Text(lang.displayLabel(inZh: zh))
-                        }
-                    }
-                }
-            } label: {
-                rowContent(title: L10n.t("Language", "语言", isZh: zh), value: store.preferences.language.displayLabel(inZh: zh))
-            }
-            .buttonStyle(.plain)
-
-            rowDivider
-
-            Toggle(L10n.t("7-Day Receipt Box", "最近 7 天小票", isZh: zh), isOn: $store.preferences.keepSevenDayBox)
-                .font(NothingTokens.sans(15))
-                .foregroundStyle(NothingTokens.ink)
-                .toggleStyle(InkToggleStyle())
-                .padding(.horizontal, 16)
-                .frame(height: 50)
-
-            if store.preferences.keepSevenDayBox && !store.savedReceipts.isEmpty {
-                rowDivider
-                Button {
-                    showingDrawer = true
-                } label: {
-                    rowContent(
-                        title: L10n.t("Receipt Drawer", "小票夹", isZh: zh),
-                        value: zh ? "\(store.savedReceipts.count) 张" : "\(store.savedReceipts.count)"
-                    )
-                }
-                .buttonStyle(.plain)
-            }
-
-            rowDivider
-
-            Toggle(L10n.t("Haptics", "触感", isZh: zh), isOn: $store.preferences.hapticsEnabled)
-                .font(NothingTokens.sans(15))
-                .foregroundStyle(NothingTokens.ink)
-                .toggleStyle(InkToggleStyle())
-                .padding(.horizontal, 16)
-                .frame(height: 50)
-
-            rowDivider
-
-            Button {
-                confirmClearRegister = true
-            } label: {
-                HStack {
-                    Text(L10n.t("Clear Today", "清空今日", isZh: zh))
-                        .font(NothingTokens.sans(15))
-                        .foregroundStyle(NothingTokens.inkSecondary)
-                    Spacer()
-                }
-                .padding(.horizontal, 16)
-                .frame(height: 50)
-            }
-            .buttonStyle(.plain)
-        }
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(NothingTokens.paper)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(NothingTokens.hairline, lineWidth: 1)
-        )
-    }
-
-    private var customStoreSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(L10n.t("STORE NAME", "自定义店名", isZh: zh))
-                .font(NothingTokens.mono(10, weight: .medium))
+    private func indexLinkRow(num: String, label: String, value: String) -> some View {
+        HStack(spacing: 10) {
+            Text(num)
+                .font(NothingTokens.mono(11.5))
                 .foregroundStyle(NothingTokens.inkSecondary)
-
-            TextField(zh ? "无事便利店" : "NOTHING MART", text: $store.preferences.customStoreName)
-                .font(NothingTokens.mono(14))
+            Text(label)
+                .font(NothingTokens.mono(12.5, weight: .medium))
                 .foregroundStyle(NothingTokens.ink)
-                .padding(.horizontal, 12)
-                .frame(height: 44)
-                .background(NothingTokens.paper)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .stroke(NothingTokens.hairline, lineWidth: 1)
-                )
-        }
-    }
-
-    private func rowContent(title: String, value: String) -> some View {
-        HStack {
-            Text(title)
-                .font(NothingTokens.sans(15))
-                .foregroundStyle(NothingTokens.ink)
-            Spacer()
+                .fixedSize()
+            DotLeader()
             Text(value)
-                .font(NothingTokens.sans(14))
-                .foregroundStyle(NothingTokens.inkSecondary)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(NothingTokens.inkSecondary.opacity(0.7))
+                .font(NothingTokens.mono(12.5, weight: .semibold))
+                .foregroundStyle(NothingTokens.ink)
+                .fixedSize()
         }
-        .padding(.horizontal, 16)
-        .frame(height: 50)
+        .frame(height: 54)
+        .contentShape(Rectangle())
     }
 
-    private var rowDivider: some View {
+    private func indexToggleRow(num: String, label: String, isOn: Binding<Bool>) -> some View {
+        HStack(spacing: 10) {
+            Text(num)
+                .font(NothingTokens.mono(11.5))
+                .foregroundStyle(NothingTokens.inkSecondary)
+            Text(label)
+                .font(NothingTokens.mono(12.5, weight: .medium))
+                .foregroundStyle(NothingTokens.ink)
+                .fixedSize()
+            DotLeader()
+            SquareCheckboxToggle(
+                isOn: isOn,
+                onLabel: zh ? "开" : "ON",
+                offLabel: zh ? "关" : "OFF"
+            )
+        }
+        .frame(height: 54)
+    }
+
+    private var rowRule: some View {
         Rectangle()
-            .fill(NothingTokens.hairline.opacity(0.7))
+            .fill(NothingTokens.gridBorder.opacity(0.65))
             .frame(height: 1)
-            .padding(.leading, 16)
     }
 }
 
@@ -221,33 +253,36 @@ private struct SkinPickerView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 12) {
-                ForEach(ReceiptSkin.allCases) { skin in
+            VStack(spacing: 0) {
+                ForEach(Array(ReceiptSkin.allCases.enumerated()), id: \.element.id) { idx, skin in
+                    if idx > 0 {
+                        Rectangle().fill(NothingTokens.gridBorder.opacity(0.65)).frame(height: 1)
+                    }
                     Button {
                         store.preferences.skin = skin
                     } label: {
                         HStack(spacing: 14) {
-                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            Rectangle()
                                 .fill(skin.paperColor)
-                                .frame(width: 44, height: 54)
+                                .frame(width: 34, height: 42)
                                 .overlay(
                                     VStack(spacing: 4) {
-                                        Rectangle().fill(skin.inkColor).frame(width: 24, height: 3)
-                                        Rectangle().fill(skin.secondaryInkColor).frame(width: 28, height: 2)
-                                        Rectangle().fill(skin.inkColor).frame(width: 20, height: 2)
+                                        Rectangle().fill(skin.inkColor).frame(width: 18, height: 2.5)
+                                        Rectangle().fill(skin.secondaryInkColor).frame(width: 22, height: 1.5)
+                                        Rectangle().fill(skin.inkColor).frame(width: 14, height: 1.5)
                                     }
                                 )
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                        .stroke(skin.ruleColor, lineWidth: 1)
+                                    Rectangle()
+                                        .stroke(NothingTokens.gridBorder, lineWidth: 1)
                                 )
 
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(skin.displayName(isZh: zh))
-                                    .font(NothingTokens.sans(15.5, weight: .semibold))
+                                    .font(NothingTokens.mono(13.5, weight: .bold))
                                     .foregroundStyle(NothingTokens.ink)
                                 Text(skin.subtitle(isZh: zh))
-                                    .font(NothingTokens.mono(10.5))
+                                    .font(NothingTokens.mono(10))
                                     .foregroundStyle(NothingTokens.inkSecondary)
                             }
 
@@ -255,24 +290,22 @@ private struct SkinPickerView: View {
 
                             if store.preferences.skin == skin {
                                 Text(zh ? "[使用中]" : "[ACTIVE]")
-                                    .font(NothingTokens.mono(10, weight: .bold))
+                                    .font(NothingTokens.mono(10.5, weight: .bold))
                                     .foregroundStyle(NothingTokens.ink)
                             }
                         }
-                        .padding(14)
-                        .background(NothingTokens.paper, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .stroke(store.preferences.skin == skin ? NothingTokens.ink : NothingTokens.hairline, lineWidth: 1)
-                        )
+                        .padding(.vertical, 14)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
+                Rectangle().fill(NothingTokens.ink).frame(height: 1.2)
             }
-            .padding(18)
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
         }
         .background(NothingTokens.canvasBg.ignoresSafeArea())
-        .navigationTitle(L10n.t("Receipt Skin", "小票皮肤", isZh: zh))
+        .navigationTitle(L10n.t("SKIN", "小票皮肤", isZh: zh))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -283,37 +316,40 @@ private struct ClerkPickerView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 8) {
-                ForEach(store.bank.clerks, id: \.self) { clerk in
+            VStack(spacing: 0) {
+                ForEach(Array(store.bank.clerks.enumerated()), id: \.element) { idx, clerk in
+                    if idx > 0 {
+                        Rectangle().fill(NothingTokens.gridBorder.opacity(0.65)).frame(height: 1)
+                    }
                     Button {
                         store.preferences.clerkName = clerk
                     } label: {
-                        HStack {
+                        HStack(spacing: 10) {
+                            Text(String(format: "%02d", idx + 1))
+                                .font(NothingTokens.mono(11))
+                                .foregroundStyle(NothingTokens.inkSecondary)
                             Text(clerk)
                                 .font(NothingTokens.mono(13, weight: .medium))
                                 .foregroundStyle(NothingTokens.ink)
-                            Spacer()
+                            DotLeader()
                             if store.effectiveClerkDisplay == clerk {
-                                Text(zh ? "[值班中]" : "[ON DUTY]")
-                                    .font(NothingTokens.mono(10, weight: .bold))
+                                Text(zh ? "[值班]" : "[ON]")
+                                    .font(NothingTokens.mono(10.5, weight: .bold))
                                     .foregroundStyle(NothingTokens.ink)
                             }
                         }
-                        .padding(.horizontal, 16)
-                        .frame(height: 48)
-                        .background(NothingTokens.paper, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .stroke(store.effectiveClerkDisplay == clerk ? NothingTokens.ink : NothingTokens.hairline, lineWidth: 1)
-                        )
+                        .frame(height: 50)
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                 }
+                Rectangle().fill(NothingTokens.ink).frame(height: 1.2)
             }
-            .padding(18)
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
         }
         .background(NothingTokens.canvasBg.ignoresSafeArea())
-        .navigationTitle(L10n.t("Clerk", "收银员", isZh: zh))
+        .navigationTitle(L10n.t("CLERK", "收银员", isZh: zh))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

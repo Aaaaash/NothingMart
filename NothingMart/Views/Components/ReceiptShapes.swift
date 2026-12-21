@@ -34,36 +34,56 @@ public struct SerratedReceiptShape: Shape {
     }
 }
 
-/// Perforated ticket border used on the Pro Pass card in Settings (strictly monochrome).
-public struct PerforatedTicketShape: Shape {
-    public var toothWidth: CGFloat = 10
-    public var toothDepth: CGFloat = 3
+/// Sharp architectural ticket bar with semicircular side tear-notches (Direction A primary CTA).
+public struct TicketNotchButtonShape: Shape {
+    public var cornerRadius: CGFloat = 2
+    public var notchRadius: CGFloat = 5.5
+
+    public init(cornerRadius: CGFloat = 2, notchRadius: CGFloat = 5.5) {
+        self.cornerRadius = cornerRadius
+        self.notchRadius = notchRadius
+    }
 
     public func path(in rect: CGRect) -> Path {
         guard rect.width > 0, rect.height > 0 else { return Path() }
-        var path = Path()
-        let topCount = max(2, Int(floor(rect.width / toothWidth)))
-        let stepX = rect.width / CGFloat(topCount)
+        let r = min(cornerRadius, rect.height / 4)
+        let nr = min(notchRadius, rect.height / 3)
+        let midY = rect.midY
 
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY + toothDepth))
-        for i in 0..<topCount {
-            let x1 = rect.minX + CGFloat(i) * stepX + stepX / 2
-            let x2 = rect.minX + CGFloat(i + 1) * stepX
-            path.addLine(to: CGPoint(x: x1, y: rect.minY))
-            path.addLine(to: CGPoint(x: x2, y: rect.minY + toothDepth))
-        }
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX + r, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX - r, y: rect.minY))
+        p.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.minY + r), control: CGPoint(x: rect.maxX, y: rect.minY))
 
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - toothDepth))
+        // Right edge with inward semicircle notch
+        p.addLine(to: CGPoint(x: rect.maxX, y: midY - nr))
+        p.addArc(
+            center: CGPoint(x: rect.maxX, y: midY),
+            radius: nr,
+            startAngle: .degrees(-90),
+            endAngle: .degrees(90),
+            clockwise: true
+        )
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - r))
+        p.addQuadCurve(to: CGPoint(x: rect.maxX - r, y: rect.maxY), control: CGPoint(x: rect.maxX, y: rect.maxY))
 
-        for i in stride(from: topCount - 1, through: 0, by: -1) {
-            let x1 = rect.minX + CGFloat(i) * stepX + stepX / 2
-            let x2 = rect.minX + CGFloat(i) * stepX
-            path.addLine(to: CGPoint(x: x1, y: rect.maxY))
-            path.addLine(to: CGPoint(x: x2, y: rect.maxY - toothDepth))
-        }
+        p.addLine(to: CGPoint(x: rect.minX + r, y: rect.maxY))
+        p.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.maxY - r), control: CGPoint(x: rect.minX, y: rect.maxY))
 
-        path.closeSubpath()
-        return path
+        // Left edge with inward semicircle notch
+        p.addLine(to: CGPoint(x: rect.minX, y: midY + nr))
+        p.addArc(
+            center: CGPoint(x: rect.minX, y: midY),
+            radius: nr,
+            startAngle: .degrees(90),
+            endAngle: .degrees(270),
+            clockwise: true
+        )
+        p.addLine(to: CGPoint(x: rect.minX, y: rect.minY + r))
+        p.addQuadCurve(to: CGPoint(x: rect.minX + r, y: rect.minY), control: CGPoint(x: rect.minX, y: rect.minY))
+
+        p.closeSubpath()
+        return p
     }
 }
 
@@ -91,7 +111,7 @@ public struct DashedRule: View {
     }
 }
 
-/// Purely decorative monochrome barcode seeded deterministically from the receipt number (scannable data: none).
+/// Purely decorative monochrome barcode seeded deterministically from the receipt number.
 public struct DecorativeBarcodeView: View {
     public let seed: String
     public let inkColor: Color
@@ -129,52 +149,101 @@ public struct DecorativeBarcodeView: View {
     }
 }
 
-/// Recessed dark thermal printer slot at top of the Receipt screen.
+/// Razor-thin recessed metal printer slit (replaces thick cartoonish slot).
 public struct PrinterSlotView: View {
     public let isDarkBackdrop: Bool
 
     public var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(isDarkBackdrop ? Color(hex: 0x0B0B0A) : NothingTokens.slotDark)
-                .frame(height: 16)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .stroke(isDarkBackdrop ? Color.white.opacity(0.12) : NothingTokens.slotRim.opacity(0.6), lineWidth: 1)
-                )
+        VStack(spacing: 0) {
             Rectangle()
-                .fill(Color.black.opacity(0.65))
+                .fill(isDarkBackdrop ? Color.white.opacity(0.14) : Color.black.opacity(0.14))
+                .frame(height: 1)
+            Rectangle()
+                .fill(isDarkBackdrop ? Color.black : Color(hex: 0x1A1713))
                 .frame(height: 4)
-                .padding(.horizontal, 8)
+            Rectangle()
+                .fill(
+                    LinearGradient(
+                        colors: [Color.black.opacity(isDarkBackdrop ? 0.45 : 0.16), Color.clear],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .frame(height: 6)
         }
     }
 }
 
-/// Monochrome charcoal toggle matching the editorial paper aesthetic (zero bright green).
-public struct InkToggleStyle: ToggleStyle {
-    public func makeBody(configuration: Configuration) -> some View {
-        HStack {
-            configuration.label
-            Spacer()
-            Button {
-                withAnimation(.easeInOut(duration: 0.16)) {
-                    configuration.isOn.toggle()
-                }
-            } label: {
-                ZStack(alignment: configuration.isOn ? .trailing : .leading) {
-                    Capsule()
-                        .fill(configuration.isOn ? NothingTokens.ink : NothingTokens.hairline.opacity(0.75))
-                        .frame(width: 46, height: 26)
-                    Circle()
-                        .fill(NothingTokens.paper)
-                        .frame(width: 20, height: 20)
-                        .padding(3)
-                        .shadow(color: Color.black.opacity(0.12), radius: 1, y: 1)
+/// Sharp square architectural checkbox toggle (zero generic iOS oval toggle).
+public struct SquareCheckboxToggle: View {
+    @Binding public var isOn: Bool
+    public let onLabel: String
+    public let offLabel: String
+
+    public init(isOn: Binding<Bool>, onLabel: String = "ON", offLabel: String = "OFF") {
+        self._isOn = isOn
+        self.onLabel = onLabel
+        self.offLabel = offLabel
+    }
+
+    public var body: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.12)) {
+                isOn.toggle()
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Text(isOn ? onLabel : offLabel)
+                    .font(NothingTokens.mono(11.5, weight: .semibold))
+                    .foregroundStyle(isOn ? NothingTokens.ink : NothingTokens.inkSecondary)
+
+                ZStack {
+                    Rectangle()
+                        .fill(isOn ? NothingTokens.ink : Color.clear)
+                        .frame(width: 18, height: 18)
+                        .overlay(
+                            Rectangle()
+                                .stroke(NothingTokens.ink, lineWidth: 1.2)
+                        )
+                    if isOn {
+                        Rectangle()
+                            .fill(NothingTokens.canvasBg)
+                            .frame(width: 6, height: 6)
+                    }
                 }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Toggle")
-            .accessibilityValue(configuration.isOn ? "On" : "Off")
+            .contentShape(Rectangle())
+            .frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(isOn ? onLabel : offLabel)
+    }
+}
+
+/// Crisp vector dot-leader line for Swiss index rows (zero text-truncation ellipsis artifacts).
+public struct DotLeader: View {
+    public var color: Color = NothingTokens.inkSecondary.opacity(0.55)
+
+    public init(color: Color = NothingTokens.inkSecondary.opacity(0.55)) {
+        self.color = color
+    }
+
+    public var body: some View {
+        BaselineLine()
+            .stroke(
+                color,
+                style: StrokeStyle(lineWidth: 1.3, lineCap: .round, dash: [0.2, 5.5])
+            )
+            .frame(height: 14)
+    }
+
+    private struct BaselineLine: Shape {
+        func path(in rect: CGRect) -> Path {
+            var p = Path()
+            let y = rect.maxY - 3
+            p.move(to: CGPoint(x: rect.minX + 2, y: y))
+            p.addLine(to: CGPoint(x: rect.maxX - 2, y: y))
+            return p
         }
     }
 }

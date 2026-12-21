@@ -23,8 +23,9 @@ public struct AddOwnSheetView: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text(L10n.t("Add Own", "记一件", isZh: zh))
-                    .font(NothingTokens.sans(20, weight: .bold))
+                Text(L10n.t("NEW ENTRY", "新增事项", isZh: zh))
+                    .font(NothingTokens.mono(13.5, weight: .bold))
+                    .tracking(1.0)
                     .foregroundStyle(NothingTokens.ink)
 
                 Spacer()
@@ -32,20 +33,21 @@ public struct AddOwnSheetView: View {
                 Button {
                     dismiss()
                 } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .semibold))
+                    Text(L10n.t("CLOSE", "关闭", isZh: zh))
+                        .font(NothingTokens.mono(11.5, weight: .medium))
                         .foregroundStyle(NothingTokens.inkSecondary)
-                        .frame(width: 30, height: 30)
-                        .background(NothingTokens.paperSelected, in: Circle())
+                        .padding(.vertical, 6)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(L10n.t("Close", "关闭", isZh: zh))
             }
 
+            Rectangle()
+                .fill(NothingTokens.ink)
+                .frame(height: 1.2)
+
             VStack(alignment: .leading, spacing: 6) {
-                Text(L10n.t("ITEM", "事项", isZh: zh))
-                    .font(NothingTokens.mono(10, weight: .medium))
-                    .tracking(0.5)
+                Text(L10n.t("01  ITEM", "01  事项", isZh: zh))
+                    .font(NothingTokens.mono(10.5, weight: .medium))
                     .foregroundStyle(NothingTokens.inkSecondary)
 
                 TextField(L10n.t("Fold the Laundry", "叠椅子上的衣服", isZh: zh), text: $itemName)
@@ -55,8 +57,8 @@ public struct AddOwnSheetView: View {
                     .frame(height: 44)
                     .background(NothingTokens.paper)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .stroke(NothingTokens.hairline, lineWidth: 1)
+                        Rectangle()
+                            .stroke(NothingTokens.gridBorder, lineWidth: 1)
                     )
                     .onChange(of: itemName) { _, newValue in
                         if newValue.count > maxNameLen {
@@ -66,9 +68,8 @@ public struct AddOwnSheetView: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Text(L10n.t("NOTE", "描述", isZh: zh))
-                    .font(NothingTokens.mono(10, weight: .medium))
-                    .tracking(0.5)
+                Text(L10n.t("02  NOTE", "02  描述", isZh: zh))
+                    .font(NothingTokens.mono(10.5, weight: .medium))
                     .foregroundStyle(NothingTokens.inkSecondary)
 
                 TextField(L10n.t("The chair holds it fine.", "椅子承载表现很稳定", isZh: zh), text: $noteText)
@@ -78,8 +79,8 @@ public struct AddOwnSheetView: View {
                     .frame(height: 44)
                     .background(NothingTokens.paper)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .stroke(NothingTokens.hairline, lineWidth: 1)
+                        Rectangle()
+                            .stroke(NothingTokens.gridBorder, lineWidth: 1)
                     )
                     .onChange(of: noteText) { _, newValue in
                         if newValue.count > 48 {
@@ -88,13 +89,22 @@ public struct AddOwnSheetView: View {
                     }
             }
 
-            DashedRule(color: NothingTokens.hairline)
+            Rectangle()
+                .fill(NothingTokens.gridRule)
+                .frame(height: 1)
 
-            VStack(alignment: .leading, spacing: 10) {
-                Toggle(L10n.t("Friend Mode", "替朋友开", isZh: zh), isOn: $printForFriend)
-                    .font(NothingTokens.sans(14.5, weight: .medium))
-                    .foregroundStyle(NothingTokens.ink)
-                    .toggleStyle(InkToggleStyle())
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text(L10n.t("03  FRIEND MODE", "03  替朋友开", isZh: zh))
+                        .font(NothingTokens.mono(12, weight: .medium))
+                        .foregroundStyle(NothingTokens.ink)
+                    Spacer()
+                    SquareCheckboxToggle(
+                        isOn: $printForFriend,
+                        onLabel: zh ? "开" : "ON",
+                        offLabel: zh ? "关" : "OFF"
+                    )
+                }
 
                 if printForFriend {
                     TextField(L10n.t("Guest name", "朋友名字", isZh: zh), text: $friendGuestName)
@@ -104,10 +114,10 @@ public struct AddOwnSheetView: View {
                         .frame(height: 42)
                         .background(NothingTokens.paper)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .stroke(NothingTokens.hairline, lineWidth: 1)
+                            Rectangle()
+                                .stroke(NothingTokens.gridBorder, lineWidth: 1)
                         )
-                        .transition(.opacity.combined(with: .move(edge: .top)))
+                        .transition(.opacity)
                 }
             }
 
@@ -123,14 +133,14 @@ public struct AddOwnSheetView: View {
                 )
                 dismiss()
             } label: {
-                Text(L10n.t("LOG TO RECEIPT", "记入小票", isZh: zh))
+                Text(L10n.t("LOG TO SHEET  →", "记入清单  →", isZh: zh))
                     .font(NothingTokens.mono(13, weight: .bold))
                     .tracking(zh ? 1.8 : 1.1)
                     .foregroundStyle(NothingTokens.paper)
                     .frame(maxWidth: .infinity)
                     .frame(height: 48)
                     .background(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        TicketNotchButtonShape(cornerRadius: 2, notchRadius: 5)
                             .fill(canSubmit ? NothingTokens.ink : NothingTokens.ink.opacity(0.35))
                     )
             }
@@ -141,8 +151,8 @@ public struct AddOwnSheetView: View {
         .padding(.top, 22)
         .padding(.bottom, 18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(NothingTokens.paper)
-        .animation(.easeInOut(duration: 0.18), value: printForFriend)
+        .background(NothingTokens.canvasBg)
+        .animation(.easeInOut(duration: 0.16), value: printForFriend)
         .onAppear {
             if ProcessInfo.processInfo.arguments.contains("--open-add-own") {
                 itemName = zh ? "叠椅子上的衣服" : "Fold the Laundry"
