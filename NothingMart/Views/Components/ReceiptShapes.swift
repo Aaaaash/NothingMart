@@ -11,6 +11,7 @@ public struct SerratedReceiptShape: Shape {
     }
 
     public func path(in rect: CGRect) -> Path {
+        guard rect.width > 0, rect.height > 0 else { return Path() }
         var path = Path()
         path.move(to: CGPoint(x: rect.minX, y: rect.minY))
         path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
@@ -39,6 +40,7 @@ public struct PerforatedTicketShape: Shape {
     public var toothDepth: CGFloat = 3
 
     public func path(in rect: CGRect) -> Path {
+        guard rect.width > 0, rect.height > 0 else { return Path() }
         var path = Path()
         let topCount = max(2, Int(floor(rect.width / toothWidth)))
         let stepX = rect.width / CGFloat(topCount)

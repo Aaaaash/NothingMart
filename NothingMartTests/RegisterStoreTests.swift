@@ -120,7 +120,7 @@ final class RegisterStoreTests: XCTestCase {
         XCTAssertEqual(store.loggedCount, 1)
         XCTAssertTrue(store.dayState.isFriendMode)
         XCTAssertEqual(store.dayState.guestName, "ALEX")
-        let receipt = store.currentReceipt(isProUnlocked: false)
+        let receipt = store.currentReceipt()
         XCTAssertEqual(receipt.items.first?.name, "Fold the Laundry")
         XCTAssertNotNil(receipt.friendNote)
     }
@@ -132,11 +132,22 @@ final class RegisterStoreTests: XCTestCase {
         let store = RegisterStore(bank: CopyBankLoader.load(isChinese: false), defaults: defaults)
         store.preferences.keepSevenDayBox = true
         store.toggleItem(store.dayState.shelfItems[0])
-        store.archiveCurrentReceiptIfEnabled(isProUnlocked: false)
+        store.archiveCurrentReceiptIfEnabled()
         XCTAssertEqual(store.savedReceipts.count, 1)
 
         store.clearReceiptDrawer()
         XCTAssertTrue(store.savedReceipts.isEmpty)
+    }
+
+    func testCurrentReceiptIsStableAcrossRepeatedCalls() {
+        let (defaults, suite) = makeIsolatedDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let store = RegisterStore(bank: CopyBankLoader.load(isChinese: false), defaults: defaults)
+        store.toggleItem(store.dayState.shelfItems[0])
+        let first = store.currentReceipt()
+        let second = store.currentReceipt()
+        XCTAssertEqual(first, second)
     }
 
     func testChineseCopyBankHasHundredItemsAndLanguageSwitchPreservesLoggedIDs() {

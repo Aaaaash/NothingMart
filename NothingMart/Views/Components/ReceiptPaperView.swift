@@ -64,17 +64,11 @@ public struct ReceiptPaperView: View {
 
             // Line Items or Empty State
             if receipt.items.isEmpty {
-                VStack(spacing: 4) {
-                    Text(zh ? "（ 今日尚未入账任何未完成事项 ）" : "( NO ITEMS LOGGED TODAY )")
-                        .font(NothingTokens.mono(11, weight: .medium))
-                        .foregroundStyle(skin.secondaryInkColor)
-                    Text(zh ? "这也是一种极其体面的经营方式" : "Suspiciously productive, or in denial.")
-                        .font(NothingTokens.mono(10))
-                        .foregroundStyle(skin.secondaryInkColor)
-                        .multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
+                Text(zh ? "（ 今日为空 ）" : "( EMPTY )")
+                    .font(NothingTokens.mono(11, weight: .medium))
+                    .foregroundStyle(skin.secondaryInkColor)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
             } else {
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(receipt.items) { item in

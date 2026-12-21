@@ -15,23 +15,10 @@ public struct ReceiptDrawerView: View {
         NavigationStack {
             Group {
                 if store.savedReceipts.isEmpty {
-                    VStack(spacing: 8) {
-                        Text(zh ? "（ 小票夹暂无内容 ）" : "( RECEIPT BOX EMPTY )")
-                            .font(NothingTokens.mono(12, weight: .medium))
-                            .foregroundStyle(NothingTokens.inkSecondary)
-                        Text(
-                            L10n.t(
-                                "Recent 7 receipts stay here quietly. No stats, no streaks.",
-                                "最近 7 张小票会安静待在这里，不做统计，也不算连续天数。",
-                                isZh: zh
-                            )
-                        )
-                        .font(NothingTokens.sans(13))
+                    Text(zh ? "（ 暂无小票 ）" : "( EMPTY )")
+                        .font(NothingTokens.mono(12, weight: .medium))
                         .foregroundStyle(NothingTokens.inkSecondary)
-                        .multilineTextAlignment(.center)
-                    }
-                    .padding(32)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ScrollView {
                         VStack(spacing: 12) {

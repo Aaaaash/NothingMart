@@ -1,8 +1,23 @@
 import SwiftUI
+import UIKit
+
+private struct ShareSheetPayload: Identifiable {
+    let id = UUID()
+    let image: UIImage
+}
+
+private struct ActivityShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}
 
 public struct ReceiptSheetView: View {
     @Bindable var store: RegisterStore
-    let proManager: ProStoreManager
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -11,16 +26,15 @@ public struct ReceiptSheetView: View {
     @State private var showingRenameSheet = false
     @State private var renameText = ""
     @State private var renameFriendMode = false
-    @State private var shareImage: UIImage?
+    @State private var sharePayload: ShareSheetPayload?
     @State private var localToast: String?
 
-    public init(store: RegisterStore, proManager: ProStoreManager) {
+    public init(store: RegisterStore) {
         self.store = store
-        self.proManager = proManager
     }
 
     private var receipt: ReceiptPresentation {
-        store.currentReceipt(isProUnlocked: proManager.isProUnlocked)
+        store.currentReceipt()
     }
 
     private var zh: Bool { store.isZh }
@@ -70,16 +84,15 @@ public struct ReceiptSheetView: View {
         }
         .onAppear {
             startThermalFeedAnimation()
-            refreshShareImage()
-        }
-        .onChange(of: receipt) { _, _ in
-            refreshShareImage()
         }
         .sheet(isPresented: $showingRenameSheet) {
             renameModal
-                .presentationDetents([.height(290)])
+                .presentationDetents([.height(265)])
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(22)
+        }
+        .sheet(item: $sharePayload) { payload in
+            ActivityShareSheet(items: [payload.image])
         }
     }
 
@@ -92,7 +105,7 @@ public struct ReceiptSheetView: View {
                 HStack(spacing: 4) {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 12, weight: .semibold))
-                    Text(L10n.t("SHELF", "返回清单", isZh: zh))
+                    Text(L10n.t("SHELF", "返回", isZh: zh))
                         .font(NothingTokens.mono(11, weight: .semibold))
                 }
                 .foregroundStyle(receipt.skin.isDarkBackdrop ? Color.white.opacity(0.78) : NothingTokens.ink)
@@ -114,18 +127,20 @@ public struct ReceiptSheetView: View {
     private var bottomActionBar: some View {
         HStack(spacing: 8) {
             if receipt.items.isEmpty {
-                actionButton(L10n.t("Back to Shelf", "回货架挑几件", isZh: zh), prominent: false) {
+                actionButton(L10n.t("Back", "返回", isZh: zh), prominent: false) {
                     HapticsEngine.shared.buttonTap(enabled: store.preferences.hapticsEnabled)
                     dismiss()
                 }
-                shareActionButton(title: L10n.t("Share Anyway", "就这样发出去", isZh: zh))
+                actionButton(L10n.t("Share", "分享", isZh: zh), prominent: true) {
+                    triggerShare()
+                }
             } else {
-                actionButton(L10n.t("New Note", "换句批语", isZh: zh), prominent: false) {
+                actionButton(L10n.t("New Note", "换批语", isZh: zh), prominent: false) {
                     HapticsEngine.shared.buttonTap(enabled: store.preferences.hapticsEnabled)
                     store.cycleVerdict()
                 }
 
-                actionButton(L10n.t("Rename", "换个人名", isZh: zh), prominent: false) {
+                actionButton(L10n.t("Rename", "换人名", isZh: zh), prominent: false) {
                     HapticsEngine.shared.buttonTap(enabled: store.preferences.hapticsEnabled)
                     renameText = store.dayState.guestName
                     renameFriendMode = store.dayState.isFriendMode
@@ -138,7 +153,9 @@ public struct ReceiptSheetView: View {
                     }
                 }
 
-                shareActionButton(title: L10n.t("Share", "分享", isZh: zh))
+                actionButton(L10n.t("Share", "分享", isZh: zh), prominent: true) {
+                    triggerShare()
+                }
             }
         }
         .padding(.horizontal, 18)
@@ -167,39 +184,14 @@ public struct ReceiptSheetView: View {
         .buttonStyle(.plain)
     }
 
-    @ViewBuilder
-    private func shareActionButton(title: String) -> some View {
-        if let shareImage {
-            let transferable = Image(uiImage: shareImage)
-            ShareLink(
-                item: transferable,
-                preview: SharePreview("\(receipt.storeName) · \(receipt.receiptNo)", image: transferable)
-            ) {
-                Text(title)
-                    .font(NothingTokens.sans(13, weight: .semibold))
-                    .foregroundStyle(NothingTokens.paper)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 44)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(NothingTokens.ink)
-                    )
-            }
-        } else {
-            actionButton(title, prominent: true) {
-                refreshShareImage()
-            }
-        }
-    }
-
     private var renameModal: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text(L10n.t("Guest Name", "顾客称呼", isZh: zh))
+                Text(L10n.t("Guest", "顾客", isZh: zh))
                     .font(NothingTokens.sans(18, weight: .bold))
                     .foregroundStyle(NothingTokens.ink)
                 Spacer()
-                Button(L10n.t("Random", "随机一个", isZh: zh)) {
+                Button(L10n.t("Random", "随机", isZh: zh)) {
                     store.cycleGuestPreset()
                     renameText = store.dayState.guestName
                     renameFriendMode = false
@@ -208,7 +200,7 @@ public struct ReceiptSheetView: View {
                 .foregroundStyle(NothingTokens.inkSecondary)
             }
 
-            TextField(L10n.t("Guest name (e.g. Alex)", "输入自己或朋友名字", isZh: zh), text: $renameText)
+            TextField(L10n.t("Name", "名字", isZh: zh), text: $renameText)
                 .font(NothingTokens.sans(15))
                 .padding(.horizontal, 12)
                 .frame(height: 44)
@@ -218,7 +210,7 @@ public struct ReceiptSheetView: View {
                         .stroke(NothingTokens.hairline, lineWidth: 1)
                 )
 
-            Toggle(L10n.t("Print for a Friend", "给朋友代开一张", isZh: zh), isOn: $renameFriendMode)
+            Toggle(L10n.t("Friend Mode", "朋友代开", isZh: zh), isOn: $renameFriendMode)
                 .font(NothingTokens.sans(14, weight: .medium))
                 .foregroundStyle(NothingTokens.ink)
                 .toggleStyle(InkToggleStyle())
@@ -227,7 +219,7 @@ public struct ReceiptSheetView: View {
                 store.updateGuest(name: renameText, isFriendMode: renameFriendMode)
                 showingRenameSheet = false
             } label: {
-                Text(L10n.t("UPDATE RECEIPT", "更新小票", isZh: zh))
+                Text(L10n.t("DONE", "确定", isZh: zh))
                     .font(NothingTokens.mono(13, weight: .bold))
                     .tracking(1)
                     .foregroundStyle(NothingTokens.paper)
@@ -259,24 +251,29 @@ public struct ReceiptSheetView: View {
         }
     }
 
-    private func refreshShareImage() {
-        shareImage = ReceiptExporter.renderImage(for: receipt)
+    private func triggerShare() {
+        HapticsEngine.shared.buttonTap(enabled: store.preferences.hapticsEnabled)
+        guard let image = ReceiptExporter.renderImage(for: receipt) else {
+            flashToast(L10n.t("Render failed.", "生成失败", isZh: zh))
+            return
+        }
+        sharePayload = ShareSheetPayload(image: image)
     }
 
     private func saveReceiptToPhotos() async {
         guard let image = ReceiptExporter.renderImage(for: receipt) else {
-            flashToast(L10n.t("Could not render receipt.", "小票生成失败", isZh: zh))
+            flashToast(L10n.t("Render failed.", "生成失败", isZh: zh))
             return
         }
         let result = await ReceiptExporter.saveToPhotos(image)
         switch result {
         case .saved:
             HapticsEngine.shared.cardStamp(enabled: store.preferences.hapticsEnabled)
-            flashToast(L10n.t("Saved to Photos.", "已保存到相册", isZh: zh))
+            flashToast(L10n.t("Saved.", "已保存", isZh: zh))
         case .permissionDenied:
-            flashToast(L10n.t("Allow Photos access in Settings to save.", "请在系统设置中允许保存图片到相册", isZh: zh))
+            flashToast(L10n.t("Photos access needed.", "请开启相册权限", isZh: zh))
         case .failed:
-            flashToast(L10n.t("Save failed. Try Share instead.", "保存失败，可点分享保存", isZh: zh))
+            flashToast(L10n.t("Save failed.", "保存失败", isZh: zh))
         }
     }
 
@@ -285,7 +282,7 @@ public struct ReceiptSheetView: View {
             localToast = message
         }
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(2.0))
+            try? await Task.sleep(for: .seconds(1.8))
             if localToast == message {
                 withAnimation(.easeOut(duration: 0.2)) {
                     localToast = nil

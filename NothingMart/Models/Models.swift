@@ -115,6 +115,7 @@ public struct ReceiptPresentation: Codable, Identifiable, Hashable, Sendable {
 
 public struct DayState: Codable, Sendable {
     public var dayKey: String
+    public var updatedAt: Date
     public var shelfItems: [DontDoItem]
     public var logged: [LoggedItem]
     public var receiptNo: String

@@ -39,15 +39,6 @@ public enum ReceiptSkin: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    public func badgeLabel(isZh: Bool) -> String {
-        if isPro { return "PRO" }
-        return isZh ? "免费" : "FREE"
-    }
-
-    public var isPro: Bool {
-        self != .daylight
-    }
-
     public func storeHeader(isZh: Bool) -> String {
         switch self {
         case .daylight: return isZh ? "无事便利店" : "NOTHING MART"

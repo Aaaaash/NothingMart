@@ -28,9 +28,9 @@ public final class RegisterStore {
     private let defaults: UserDefaults
     private let clock: @Sendable () -> Date
     private let bundle: Bundle
-    private let logger = Logger(subsystem: "com.nothingmart.app", category: "RegisterStore")
+    private let logger = Logger(subsystem: "com.baoxubing.nothingmart", category: "RegisterStore")
 
-    private static let dayStateKey = "nothingmart.dayState.v2"
+    private static let dayStateKey = "nothingmart.dayState.v3"
     private static let prefsKey = "nothingmart.prefs.v2"
     private static let drawerKey = "nothingmart.drawer.v2"
 
@@ -70,7 +70,6 @@ public final class RegisterStore {
            let loaded = try? JSONDecoder().decode(DayState.self, from: stateData),
            loaded.dayKey == today {
             self.dayState = loaded
-            // Keep shelf/logged copy synced if launch argument forced a language override
             self.remapStateToCurrentBank()
         } else {
             self.dayState = Self.makeFreshDayState(bank: resolvedBank, date: now)
@@ -83,9 +82,7 @@ public final class RegisterStore {
     // MARK: - Computed Properties
 
     public var isZh: Bool { preferences.language.isChinese }
-
     public var currentDate: Date { clock() }
-
     public var loggedCount: Int { dayState.logged.count }
 
     public var allShelfSelected: Bool {
@@ -149,7 +146,6 @@ public final class RegisterStore {
             )
         }
 
-        // Update default guest if it was a stock preset from the other language
         if !dayState.isFriendMode, !bank.defaultGuests.contains(dayState.guestName) {
             dayState.guestName = bank.defaultGuests.first ?? (isZh ? "沙发常驻市民" : "SOMEONE ON A COUCH")
         }
@@ -181,7 +177,7 @@ public final class RegisterStore {
             dayState.logged.remove(at: index)
         } else {
             guard dayState.logged.count < Self.maxLoggedItems else {
-                showToast(L10n.t("Register full (20 items). Print first.", "收银机满 20 件了，先打张小票吧", isZh: isZh))
+                showToast(L10n.t("Register full (20).", "满 20 件了，先打票", isZh: isZh))
                 return
             }
             let stamp = bank.stamps.randomElement() ?? (isZh ? "已老实" : "SKIPPED")
@@ -197,6 +193,7 @@ public final class RegisterStore {
                 )
             )
         }
+        dayState.updatedAt = clock()
         refreshMatchedVerdict(avoidCurrent: false)
         persistDayState()
         syncWidget()
@@ -223,6 +220,7 @@ public final class RegisterStore {
                 )
             }
         }
+        dayState.updatedAt = clock()
         refreshMatchedVerdict(avoidCurrent: false)
         persistDayState()
         syncWidget()
@@ -232,14 +230,14 @@ public final class RegisterStore {
         checkMidnightRollover()
         let unselectedIndices = dayState.shelfItems.indices.filter { !isLogged(dayState.shelfItems[$0].id) }
         guard !unselectedIndices.isEmpty else {
-            showToast(L10n.t("Shelf cleared out. Head to checkout.", "货架已搬空，请直接打票结账", isZh: isZh))
+            showToast(L10n.t("Shelf empty. Print now.", "货架已空，直接打票", isZh: isZh))
             return
         }
 
         let currentIDs = Set(dayState.shelfItems.map(\.id))
         let candidates = prioritizedPool(for: clock()).filter { !currentIDs.contains($0.id) }
         guard !candidates.isEmpty else {
-            showToast(L10n.t("Back room is empty. That's all we stock.", "仓库已搬空，今天只有这些货", isZh: isZh))
+            showToast(L10n.t("Out of stock.", "没货了", isZh: isZh))
             return
         }
 
@@ -266,7 +264,7 @@ public final class RegisterStore {
 
         let cleanDesc = String(rawDesc.trimmingCharacters(in: .whitespacesAndNewlines).prefix(48))
         let finalDesc = cleanDesc.isEmpty
-            ? L10n.t("Filed under not happening today.", "今天已确认不发生", isZh: isZh)
+            ? L10n.t("Not happening today.", "今天不发生", isZh: isZh)
             : cleanDesc
         let item = DontDoItem(
             id: "custom_\(UUID().uuidString.prefix(8))",
@@ -304,12 +302,18 @@ public final class RegisterStore {
             }
         }
 
+        dayState.updatedAt = clock()
         refreshMatchedVerdict(avoidCurrent: false)
         persistDayState()
         syncWidget()
     }
 
     // MARK: - Receipt Controls
+
+    public func stampPrintTime() {
+        dayState.updatedAt = clock()
+        persistDayState()
+    }
 
     public func cycleVerdict() {
         refreshMatchedVerdict(avoidCurrent: true)
@@ -342,9 +346,10 @@ public final class RegisterStore {
         persistDayState()
     }
 
-    public func currentReceipt(isProUnlocked: Bool) -> ReceiptPresentation {
+    /// Stable pure snapshot: uses `dayState.updatedAt` instead of calling `clock()` so SwiftUI body evaluation stays deterministic.
+    public func currentReceipt() -> ReceiptPresentation {
         let zh = isZh
-        let activeSkin = (!preferences.skin.isPro || isProUnlocked) ? preferences.skin : .daylight
+        let activeSkin = preferences.skin
         let verdict = bank.verdicts.first(where: { $0.id == dayState.verdictID }) ?? matchedVerdicts().first ?? bank.verdicts[0]
 
         let sortedItems = dayState.logged.sorted { $0.order < $1.order }
@@ -361,25 +366,20 @@ public final class RegisterStore {
             footerEgg = note
         }
 
-        let storeTitle: String
         let customStore = preferences.customStoreName.trimmingCharacters(in: .whitespacesAndNewlines)
-        if isProUnlocked, !customStore.isEmpty {
+        let storeTitle: String
+        if !customStore.isEmpty {
             storeTitle = zh ? customStore : customStore.uppercased()
         } else {
             storeTitle = activeSkin.storeHeader(isZh: zh)
         }
 
-        let clerk: String
-        if isProUnlocked {
-            clerk = zh ? effectiveClerkDisplay : effectiveClerkDisplay.uppercased()
-        } else {
-            clerk = bank.clerks.first ?? (zh ? "你自己" : "YOURSELF")
-        }
+        let clerk = zh ? effectiveClerkDisplay : effectiveClerkDisplay.uppercased()
 
         return ReceiptPresentation(
             id: "\(dayState.dayKey)_\(dayState.receiptNo)",
             dayKey: dayState.dayKey,
-            printedAt: clock(),
+            printedAt: dayState.updatedAt,
             receiptNo: dayState.receiptNo,
             storeName: storeTitle,
             subtitle: activeSkin.subtitle(isZh: zh),
@@ -399,9 +399,10 @@ public final class RegisterStore {
         )
     }
 
-    public func archiveCurrentReceiptIfEnabled(isProUnlocked: Bool) {
+    public func archiveCurrentReceiptIfEnabled() {
+        stampPrintTime()
         guard preferences.keepSevenDayBox else { return }
-        let receipt = currentReceipt(isProUnlocked: isProUnlocked)
+        let receipt = currentReceipt()
         savedReceipts.removeAll { $0.dayKey == receipt.dayKey }
         savedReceipts.insert(receipt, at: 0)
         if savedReceipts.count > Self.maxSavedReceipts {
@@ -414,19 +415,19 @@ public final class RegisterStore {
         dayState = Self.makeFreshDayState(bank: bank, date: clock())
         persistDayState()
         syncWidget()
-        showToast(L10n.t("Today's register cleared.", "今日记录已清空", isZh: isZh))
+        showToast(L10n.t("Cleared.", "已清空", isZh: isZh))
     }
 
     public func clearReceiptDrawer() {
         savedReceipts.removeAll()
         persistDrawer()
-        showToast(L10n.t("Receipt box emptied.", "小票夹已清空", isZh: isZh))
+        showToast(L10n.t("Emptied.", "已清空", isZh: isZh))
     }
 
     public func showToast(_ message: String) {
         toastMessage = message
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(2.2))
+            try? await Task.sleep(for: .seconds(2.0))
             if toastMessage == message {
                 toastMessage = nil
             }
@@ -523,6 +524,7 @@ public final class RegisterStore {
 
         return DayState(
             dayKey: dayKey,
+            updatedAt: date,
             shelfItems: shelf,
             logged: [],
             receiptNo: receiptNo,

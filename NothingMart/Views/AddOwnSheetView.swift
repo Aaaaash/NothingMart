@@ -21,9 +21,9 @@ public struct AddOwnSheetView: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text(L10n.t("Log Your Own", "记一件自己的", isZh: zh))
+                Text(L10n.t("Add Own", "记一件", isZh: zh))
                     .font(NothingTokens.sans(20, weight: .bold))
                     .foregroundStyle(NothingTokens.ink)
 
@@ -43,12 +43,12 @@ public struct AddOwnSheetView: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Text(L10n.t("ITEM (MAX 18 CHARS)", "今天不打算做的事（12 字内）", isZh: zh))
+                Text(L10n.t("ITEM", "事项", isZh: zh))
                     .font(NothingTokens.mono(10, weight: .medium))
                     .tracking(0.5)
                     .foregroundStyle(NothingTokens.inkSecondary)
 
-                TextField(L10n.t("e.g. Fold the Laundry", "比如：叠椅子上的衣服", isZh: zh), text: $itemName)
+                TextField(L10n.t("Fold the Laundry", "叠椅子上的衣服", isZh: zh), text: $itemName)
                     .font(NothingTokens.sans(15))
                     .foregroundStyle(NothingTokens.ink)
                     .padding(.horizontal, 12)
@@ -66,12 +66,12 @@ public struct AddOwnSheetView: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Text(L10n.t("NOTE (OPTIONAL)", "机打描述（选填）", isZh: zh))
+                Text(L10n.t("NOTE", "描述", isZh: zh))
                     .font(NothingTokens.mono(10, weight: .medium))
                     .tracking(0.5)
                     .foregroundStyle(NothingTokens.inkSecondary)
 
-                TextField(L10n.t("e.g. The chair holds it fine.", "比如：椅子承载表现一直很稳定", isZh: zh), text: $noteText)
+                TextField(L10n.t("The chair holds it fine.", "椅子承载表现很稳定", isZh: zh), text: $noteText)
                     .font(NothingTokens.sans(15))
                     .foregroundStyle(NothingTokens.ink)
                     .padding(.horizontal, 12)
@@ -91,40 +91,23 @@ public struct AddOwnSheetView: View {
             DashedRule(color: NothingTokens.hairline)
 
             VStack(alignment: .leading, spacing: 10) {
-                Toggle(L10n.t("Print for a Friend", "替朋友开一张", isZh: zh), isOn: $printForFriend)
+                Toggle(L10n.t("Friend Mode", "替朋友开", isZh: zh), isOn: $printForFriend)
                     .font(NothingTokens.sans(14.5, weight: .medium))
                     .foregroundStyle(NothingTokens.ink)
                     .toggleStyle(InkToggleStyle())
 
                 if printForFriend {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(L10n.t("GUEST NAME", "朋友名字", isZh: zh))
-                            .font(NothingTokens.mono(10, weight: .medium))
-                            .tracking(0.5)
-                            .foregroundStyle(NothingTokens.inkSecondary)
-
-                        TextField(L10n.t("Alex", "例如：李小明", isZh: zh), text: $friendGuestName)
-                            .font(NothingTokens.sans(15))
-                            .foregroundStyle(NothingTokens.ink)
-                            .padding(.horizontal, 12)
-                            .frame(height: 42)
-                            .background(NothingTokens.paper)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .stroke(NothingTokens.hairline, lineWidth: 1)
-                            )
-
-                        Text(
-                            L10n.t(
-                                "Adds 'PRINTED BY A CONCERNED FRIEND' to receipt.",
-                                "小票上将加印「由热心朋友代开」备注。",
-                                isZh: zh
-                            )
+                    TextField(L10n.t("Guest name", "朋友名字", isZh: zh), text: $friendGuestName)
+                        .font(NothingTokens.sans(15))
+                        .foregroundStyle(NothingTokens.ink)
+                        .padding(.horizontal, 12)
+                        .frame(height: 42)
+                        .background(NothingTokens.paper)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .stroke(NothingTokens.hairline, lineWidth: 1)
                         )
-                        .font(NothingTokens.sans(11))
-                        .foregroundStyle(NothingTokens.inkSecondary)
-                    }
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
 
@@ -140,7 +123,7 @@ public struct AddOwnSheetView: View {
                 )
                 dismiss()
             } label: {
-                Text(L10n.t("LOG TO RECEIPT", "记入今日小票", isZh: zh))
+                Text(L10n.t("LOG TO RECEIPT", "记入小票", isZh: zh))
                     .font(NothingTokens.mono(13, weight: .bold))
                     .tracking(zh ? 1.8 : 1.1)
                     .foregroundStyle(NothingTokens.paper)
@@ -163,7 +146,7 @@ public struct AddOwnSheetView: View {
         .onAppear {
             if ProcessInfo.processInfo.arguments.contains("--open-add-own") {
                 itemName = zh ? "叠椅子上的衣服" : "Fold the Laundry"
-                noteText = zh ? "椅子承载表现一直很稳定" : "The chair holds it fine."
+                noteText = zh ? "椅子承载表现很稳定" : "The chair holds it fine."
                 printForFriend = true
                 friendGuestName = zh ? "李小明" : "Alex"
             }
