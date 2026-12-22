@@ -169,13 +169,21 @@ final class RegisterStoreTests: XCTestCase {
         XCTAssertEqual(decoded, expected)
     }
 
-    func testChineseCopyBankHasHundredItemsAndLanguageSwitchPreservesLoggedIDs() {
+    func testBilingualCopyBanksHaveExpandedPoolAndLanguageSwitchPreservesLoggedIDs() {
         let (defaults, suite) = makeIsolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
 
+        let enBank = CopyBankLoader.load(isChinese: false)
         let zhBank = CopyBankLoader.load(isChinese: true)
-        XCTAssertEqual(zhBank.items.count, 100)
-        XCTAssertEqual(zhBank.verdicts.count, 42)
+        XCTAssertEqual(enBank.items.count, 180)
+        XCTAssertEqual(zhBank.items.count, 180)
+        XCTAssertEqual(enBank.verdicts.count, 70)
+        XCTAssertEqual(zhBank.verdicts.count, 70)
+        XCTAssertEqual(enBank.stamps.count, 24)
+        XCTAssertEqual(zhBank.stamps.count, 24)
+        XCTAssertEqual(enBank.items.map(\.id), zhBank.items.map(\.id))
+        XCTAssertEqual(Set(enBank.items.map(\.name)).count, 180)
+        XCTAssertEqual(Set(zhBank.items.map(\.name)).count, 180)
         XCTAssertEqual(zhBank.store.defaultName, "无事便利店")
 
         let store = RegisterStore(defaults: defaults)
