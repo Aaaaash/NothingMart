@@ -7,7 +7,7 @@ import os
 public final class RegisterStore {
     public static let shelfBaseCount = 6
     public static let maxLoggedItems = 20
-    public static let maxSavedReceipts = 7
+    public static let maxSavedReceipts = 100
 
     public private(set) var bank: CopyBank
     public private(set) var dayState: DayState
@@ -84,6 +84,9 @@ public final class RegisterStore {
     public var isZh: Bool { preferences.language.isChinese }
     public var currentDate: Date { clock() }
     public var loggedCount: Int { dayState.logged.count }
+    public var totalArchivedSkippedCount: Int {
+        savedReceipts.reduce(0) { $0 + $1.items.count }
+    }
 
     public var allShelfSelected: Bool {
         !dayState.shelfItems.isEmpty && dayState.shelfItems.allSatisfy { isLogged($0.id) }
@@ -376,8 +379,18 @@ public final class RegisterStore {
 
         let clerk = zh ? effectiveClerkDisplay : effectiveClerkDisplay.uppercased()
 
+        let receiptID: String
+        if dayState.isFriendMode {
+            let guestSlug = dayState.guestName
+                .lowercased()
+                .replacingOccurrences(of: " ", with: "_")
+            receiptID = "\(dayState.dayKey)_\(dayState.receiptNo)_gift_\(guestSlug)"
+        } else {
+            receiptID = "\(dayState.dayKey)_\(dayState.receiptNo)"
+        }
+
         return ReceiptPresentation(
-            id: "\(dayState.dayKey)_\(dayState.receiptNo)",
+            id: receiptID,
             dayKey: dayState.dayKey,
             printedAt: dayState.updatedAt,
             receiptNo: dayState.receiptNo,
@@ -402,12 +415,38 @@ public final class RegisterStore {
     public func archiveCurrentReceiptIfEnabled() {
         stampPrintTime()
         guard preferences.keepSevenDayBox else { return }
+        upsertCurrentReceiptInWall()
+    }
+
+    public func syncArchivedCurrentReceiptIfEnabled() {
+        guard preferences.keepSevenDayBox else { return }
         let receipt = currentReceipt()
-        savedReceipts.removeAll { $0.dayKey == receipt.dayKey }
+        let alreadyArchived = savedReceipts.contains { existing in
+            if receipt.isFriendMode {
+                return existing.id == receipt.id
+            }
+            return existing.dayKey == receipt.dayKey && !existing.isFriendMode
+        }
+        guard alreadyArchived else { return }
+        upsertCurrentReceiptInWall()
+    }
+
+    private func upsertCurrentReceiptInWall() {
+        let receipt = currentReceipt()
+        if receipt.isFriendMode {
+            savedReceipts.removeAll { $0.id == receipt.id }
+        } else {
+            savedReceipts.removeAll { $0.dayKey == receipt.dayKey && !$0.isFriendMode }
+        }
         savedReceipts.insert(receipt, at: 0)
         if savedReceipts.count > Self.maxSavedReceipts {
             savedReceipts = Array(savedReceipts.prefix(Self.maxSavedReceipts))
         }
+        persistDrawer()
+    }
+
+    public func deleteSavedReceipt(id: String) {
+        savedReceipts.removeAll { $0.id == id }
         persistDrawer()
     }
 
@@ -421,7 +460,82 @@ public final class RegisterStore {
     public func clearReceiptDrawer() {
         savedReceipts.removeAll()
         persistDrawer()
-        showToast(L10n.t("Emptied.", "已清空", isZh: isZh))
+        showToast(L10n.t("Wall cleared.", "收据墙已清空", isZh: isZh))
+    }
+
+    /// Seeds realistic multi-skin receipts for Simulator screenshot/preview arguments (`--seed-wall`).
+    public func seedDemoWallIfNeeded() {
+        guard savedReceipts.isEmpty else { return }
+        let zh = isZh
+        let now = clock()
+        let cal = Calendar.current
+
+        struct SeedSpec {
+            let daysAgo: Int
+            let skin: ReceiptSkin
+            let itemIDs: [String]
+            let isFriend: Bool
+            let guest: String?
+            let stampOverride: String?
+        }
+
+        let specs: [SeedSpec] = [
+            SeedSpec(daysAgo: 0, skin: .daylight, itemIDs: ["i101", "i117", "i016", "i120", "i009"], isFriend: false, guest: nil, stampOverride: zh ? "那咋了" : "DELULU"),
+            SeedSpec(daysAgo: 1, skin: .threeAM, itemIDs: ["i121", "i131"], isFriend: false, guest: nil, stampOverride: zh ? "已下班" : "OFF CLOCK"),
+            SeedSpec(daysAgo: 3, skin: .cornerStore, itemIDs: ["i005", "i015", "i019", "i020"], isFriend: true, guest: zh ? "阿明" : "ALEX", stampOverride: zh ? "已老实" : "WAIVED"),
+            SeedSpec(daysAgo: 4, skin: .cornerStore, itemIDs: ["i004"], isFriend: false, guest: nil, stampOverride: zh ? "已退群" : "GHOSTED"),
+            SeedSpec(daysAgo: 7, skin: .daylight, itemIDs: ["i001", "i041"], isFriend: false, guest: nil, stampOverride: zh ? "下次一定" : "SKIPPED"),
+            SeedSpec(daysAgo: 10, skin: .cyber, itemIDs: ["i022", "i021", "i107"], isFriend: false, guest: nil, stampOverride: zh ? "精神离职" : "VOID")
+        ]
+
+        let itemMap = Dictionary(uniqueKeysWithValues: bank.items.map { ($0.id, $0) })
+        var seeded: [ReceiptPresentation] = []
+
+        for (idx, spec) in specs.enumerated() {
+            let date = cal.date(byAdding: .day, value: -spec.daysAgo, to: now) ?? now
+            let dayKey = WidgetSnapshot.todayKey(for: date)
+            let compact = dayKey.replacingOccurrences(of: "-", with: "")
+            let receiptNo = "NO. \(compact.prefix(4))-\(compact.suffix(4))-\(String(format: "%03d", 104 + idx * 7))"
+            let logged: [LoggedItem] = spec.itemIDs.enumerated().compactMap { offset, itemID in
+                guard let base = itemMap[itemID] else { return nil }
+                let stamp = (offset == 0 ? spec.stampOverride : nil) ?? bank.stamps[offset % bank.stamps.count]
+                return LoggedItem(
+                    itemID: base.id,
+                    name: base.name,
+                    desc: base.desc,
+                    tags: base.tags,
+                    stamp: stamp,
+                    order: offset + 1
+                )
+            }
+            let verdict = bank.verdicts[(idx * 7 + 43) % bank.verdicts.count].text
+            seeded.append(
+                ReceiptPresentation(
+                    id: "\(dayKey)_\(receiptNo)_\(idx)",
+                    dayKey: dayKey,
+                    printedAt: date,
+                    receiptNo: receiptNo,
+                    storeName: spec.skin.storeHeader(isZh: zh),
+                    subtitle: spec.skin.subtitle(isZh: zh),
+                    clerkName: bank.clerks[idx % bank.clerks.count],
+                    guestName: spec.guest ?? bank.defaultGuests[idx % bank.defaultGuests.count],
+                    isFriendMode: spec.isFriend,
+                    friendNote: spec.isFriend ? (bank.friendNotes.first ?? (zh ? "由热心朋友代开" : "PRINTED BY A CONCERNED FRIEND")) : nil,
+                    items: logged,
+                    verdictText: verdict,
+                    skin: spec.skin,
+                    lowInkMode: false,
+                    bonusLineLabel: logged.count >= 5 ? (zh ? "满额加赠" : "BULK BONUS") : nil,
+                    bonusLineValue: logged.count >= 5 ? (zh ? "空气 1 份" : "1 BAG OF AIR") : nil,
+                    footerEggNote: nil,
+                    footer: bank.store.footer,
+                    isChinese: zh
+                )
+            )
+        }
+
+        savedReceipts = seeded
+        persistDrawer()
     }
 
     public func showToast(_ message: String) {

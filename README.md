@@ -12,7 +12,8 @@ An offline-first, completely free iOS anti-todo app built with SwiftUI, WidgetKi
 - **Today's Don't-Do Shelf**: Pick from 180 deadpan items (English & Simplified Chinese), log custom ones, shuffle unselected cards, or comp the whole shelf.
 - **Thermal Receipt Printout**: Recessed printer slot with incremental paper-feed animation, CoreHaptics ratchet feedback, serrated tear edge, deterministic barcode, and tag/time-aware verdicts.
 - **Friend Mode**: Stamp a receipt for a friend with a custom guest name and note.
-- **All Skins & Features Free**: Four receipt skins (`Daylight Mart`, `3AM Mart`, `Cyber Mart`, `Corner Store`), custom clerk & store names, 7-day receipt drawer, and Home Screen widgets—all free.
+- **Receipt Wall (Pinboard Archive)**: Staggered 2-column thermal receipt pinboard with translucent washi tape & pinhole accents, anti-hustle ledger totals (zero streaks/calendar gaps), single-receipt tear-off, and 1-tap `SHARE WALL` poster export.
+- **All Skins & Features Free**: Four receipt skins (`Daylight Mart`, `3AM Mart`, `Cyber Mart`, `Corner Store`), custom clerk & store names, 100-receipt wall archive, and Home Screen widgets—all free.
 
 ## Project Layout
 ```text

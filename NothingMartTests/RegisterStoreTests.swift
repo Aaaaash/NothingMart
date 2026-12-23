@@ -126,7 +126,7 @@ final class RegisterStoreTests: XCTestCase {
         XCTAssertNotNil(receipt.friendNote)
     }
 
-    func testReceiptDrawerCapsAtSevenAndClears() {
+    func testReceiptWallArchivesPersonalAndFriendSeparatelyDeletesAndRendersPoster() throws {
         let (defaults, suite) = makeIsolatedDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
 
@@ -134,6 +134,29 @@ final class RegisterStoreTests: XCTestCase {
         store.preferences.keepSevenDayBox = true
         store.toggleItem(store.dayState.shelfItems[0])
         store.archiveCurrentReceiptIfEnabled()
+        XCTAssertEqual(store.savedReceipts.count, 1)
+        XCTAssertEqual(store.totalArchivedSkippedCount, 1)
+
+        // Same-day friend gift receipt stays separate on the wall
+        store.updateGuest(name: "Alex", isFriendMode: true)
+        store.toggleItem(store.dayState.shelfItems[1])
+        store.archiveCurrentReceiptIfEnabled()
+        XCTAssertEqual(store.savedReceipts.count, 2)
+        XCTAssertEqual(store.totalArchivedSkippedCount, 3)
+
+        // Poster export renders crisp 1080px-wide image
+        let poster = try XCTUnwrap(
+            ReceiptExporter.renderWallImage(
+                receipts: store.savedReceipts,
+                totalSkipped: store.totalArchivedSkippedCount,
+                isZh: false
+            )
+        )
+        XCTAssertEqual(Int(poster.size.width * poster.scale), 1080)
+
+        // Tear single receipt off wall
+        let firstID = store.savedReceipts[0].id
+        store.deleteSavedReceipt(id: firstID)
         XCTAssertEqual(store.savedReceipts.count, 1)
 
         store.clearReceiptDrawer()

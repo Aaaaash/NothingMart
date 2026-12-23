@@ -139,6 +139,7 @@ public struct ReceiptSheetView: View {
                 unboxedBarButton(L10n.t("Note", "换批语", isZh: zh)) {
                     HapticsEngine.shared.buttonTap(enabled: store.preferences.hapticsEnabled)
                     store.cycleVerdict()
+                    store.syncArchivedCurrentReceiptIfEnabled()
                 }
 
                 unboxedBarButton(L10n.t("Name", "换人名", isZh: zh)) {
@@ -234,6 +235,7 @@ public struct ReceiptSheetView: View {
 
             Button {
                 store.updateGuest(name: renameText, isFriendMode: renameFriendMode)
+                store.syncArchivedCurrentReceiptIfEnabled()
                 showingRenameSheet = false
             } label: {
                 Text(L10n.t("UPDATE  →", "更新小票  →", isZh: zh))

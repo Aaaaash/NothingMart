@@ -96,21 +96,21 @@ public struct SettingsView: View {
 
                     rowRule
 
-                    // 04 7-DAY BOX
+                    // 04 AUTO-PIN RECEIPT WALL
                     indexToggleRow(
                         num: "04",
-                        label: L10n.t("7-DAY BOX", "最近 7 天小票", isZh: zh),
+                        label: L10n.t("RECEIPT WALL", "自动贴上收据墙", isZh: zh),
                         isOn: $store.preferences.keepSevenDayBox
                     )
 
-                    if store.preferences.keepSevenDayBox && !store.savedReceipts.isEmpty {
+                    if store.preferences.keepSevenDayBox || !store.savedReceipts.isEmpty {
                         rowRule
                         Button {
                             showingDrawer = true
                         } label: {
                             indexLinkRow(
                                 num: "04b",
-                                label: L10n.t("DRAWER", "打开小票夹", isZh: zh),
+                                label: L10n.t("OPEN WALL", "打开收据墙", isZh: zh),
                                 value: zh ? "\(store.savedReceipts.count) 张" : "\(store.savedReceipts.count)"
                             )
                         }
@@ -196,7 +196,7 @@ public struct SettingsView: View {
                 }
                 Button(L10n.t("Cancel", "取消", isZh: zh), role: .cancel) {}
             }
-            .sheet(isPresented: $showingDrawer) {
+            .fullScreenCover(isPresented: $showingDrawer) {
                 ReceiptDrawerView(store: store)
             }
         }

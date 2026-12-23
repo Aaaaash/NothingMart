@@ -55,6 +55,29 @@ public enum ReceiptExporter {
         return renderer.uiImage
     }
 
+    /// Renders a crisp 1080px-wide Receipt Wall poster (up to 12 most recent pinned receipts).
+    public static func renderWallImage(
+        receipts: [ReceiptPresentation],
+        totalSkipped: Int,
+        isZh: Bool
+    ) -> UIImage? {
+        guard !receipts.isEmpty else { return nil }
+        let exportWidth: CGFloat = 360 // @3x -> 1080px exact width
+        let poster = ReceiptWallPosterView(
+            receipts: receipts,
+            totalCount: receipts.count,
+            totalSkipped: totalSkipped,
+            isZh: isZh
+        )
+        .frame(width: exportWidth)
+        .environment(\.colorScheme, .light)
+
+        let renderer = ImageRenderer(content: poster)
+        renderer.scale = 3.0
+        renderer.isOpaque = true
+        return renderer.uiImage
+    }
+
     public static func saveToPhotos(_ image: UIImage) async -> ExportSaveResult {
         guard let pngData = image.pngData() else {
             return .failed

@@ -85,7 +85,7 @@ public struct HomeShelfView: View {
         .sheet(isPresented: $showingSettings) {
             SettingsView(store: store)
         }
-        .sheet(isPresented: $showingDrawer) {
+        .fullScreenCover(isPresented: $showingDrawer) {
             ReceiptDrawerView(store: store)
         }
         .onAppear {
@@ -102,38 +102,58 @@ public struct HomeShelfView: View {
                 .font(NothingTokens.mono(10.5, weight: .medium))
                 .tracking(0.3)
                 .foregroundStyle(NothingTokens.inkSecondary)
+                .lineLimit(1)
 
             Spacer()
 
-            HStack(spacing: 12) {
-                if store.preferences.keepSevenDayBox && !store.savedReceipts.isEmpty {
-                    Button {
-                        HapticsEngine.shared.buttonTap(enabled: store.preferences.hapticsEnabled)
-                        showingDrawer = true
-                    } label: {
-                        Text("[\(store.savedReceipts.count)]")
-                            .font(NothingTokens.mono(10.5, weight: .semibold))
-                            .foregroundStyle(NothingTokens.inkSecondary)
-                            .padding(.vertical, 4)
+            HStack(spacing: 14) {
+                Button {
+                    HapticsEngine.shared.buttonTap(enabled: store.preferences.hapticsEnabled)
+                    showingDrawer = true
+                } label: {
+                    VStack(spacing: 2) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "receipt")
+                                .font(.system(size: 10.5, weight: .semibold))
+                            Text(wallEntryLabel)
+                                .font(NothingTokens.mono(10.5, weight: .semibold))
+                                .tracking(0.3)
+                        }
+                        .foregroundStyle(NothingTokens.ink)
+
+                        Rectangle()
+                            .fill(NothingTokens.ink.opacity(0.75))
+                            .frame(height: 1)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(L10n.t("Saved receipts", "小票夹", isZh: zh))
+                    .fixedSize()
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.t("Receipt Wall", "收据墙", isZh: zh))
 
                 Button {
                     HapticsEngine.shared.buttonTap(enabled: store.preferences.hapticsEnabled)
                     showingSettings = true
                 } label: {
-                    Text("\(store.effectiveStoreName) [≡]")
-                        .font(NothingTokens.mono(10.5, weight: .semibold))
-                        .tracking(0.4)
+                    Text("[≡]")
+                        .font(NothingTokens.mono(11.5, weight: .semibold))
                         .foregroundStyle(NothingTokens.ink)
                         .padding(.vertical, 4)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(L10n.t("Settings", "设置", isZh: zh))
             }
         }
+    }
+
+    private var wallEntryLabel: String {
+        let count = store.savedReceipts.count
+        if count > 0 {
+            return zh ? "收据墙 (\(count))" : "WALL (\(count))"
+        }
+        return zh ? "收据墙" : "WALL"
     }
 
     private var masthead: some View {
@@ -305,6 +325,11 @@ public struct HomeShelfView: View {
 
     private func handleLaunchRouteIfNeeded() {
         let args = ProcessInfo.processInfo.arguments
+        if args.contains("--lang-en") {
+            store.preferences.language = .english
+        } else if args.contains("--lang-zh") {
+            store.preferences.language = .chinese
+        }
         if args.contains("--skin-3am") {
             store.preferences.skin = .threeAM
         } else if args.contains("--skin-daylight") {
@@ -315,8 +340,13 @@ public struct HomeShelfView: View {
                 store.toggleItem(item)
             }
         }
+        if args.contains("--seed-wall") {
+            store.seedDemoWallIfNeeded()
+        }
         if args.contains("--open-receipt") {
             showingReceipt = true
+        } else if args.contains("--open-wall") {
+            showingDrawer = true
         } else if args.contains("--open-add-own") {
             showingAddOwn = true
         } else if args.contains("--open-settings") {

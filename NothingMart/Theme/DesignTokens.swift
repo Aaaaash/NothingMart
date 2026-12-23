@@ -104,6 +104,47 @@ public enum ReceiptSkin: String, Codable, CaseIterable, Identifiable, Sendable {
     public var isDarkBackdrop: Bool {
         self == .threeAM || self == .cyber
     }
+
+    // Wall thumbnail paper palette: makes all 4 skins visually distinct on the warm archival pinboard.
+    public var wallPaperColor: Color {
+        switch self {
+        case .daylight: return Color(hex: 0xFFFDF8)
+        case .threeAM: return Color(hex: 0x1F1E1C)
+        case .cyber: return Color(hex: 0x101714)
+        case .cornerStore: return Color(hex: 0xF4EBD3)
+        }
+    }
+
+    public var wallInkColor: Color {
+        switch self {
+        case .daylight: return Color(hex: 0x1D1A15)
+        case .threeAM: return Color(hex: 0xF3F0E8)
+        case .cyber: return Color(hex: 0x7BF1B8)
+        case .cornerStore: return Color(hex: 0x35291E)
+        }
+    }
+
+    public var wallSecondaryInkColor: Color {
+        switch self {
+        case .daylight: return Color(hex: 0x7A7162)
+        case .threeAM: return Color(hex: 0xA49E92)
+        case .cyber: return Color(hex: 0x52A87E)
+        case .cornerStore: return Color(hex: 0x7A6852)
+        }
+    }
+
+    public var wallRuleColor: Color {
+        switch self {
+        case .daylight: return Color(hex: 0xD2C9B6)
+        case .threeAM: return Color(hex: 0x3D3A35)
+        case .cyber: return Color(hex: 0x224234)
+        case .cornerStore: return Color(hex: 0xC9B894)
+        }
+    }
+
+    public var isDarkWallPaper: Bool {
+        self == .threeAM || self == .cyber
+    }
 }
 
 public extension Color {
