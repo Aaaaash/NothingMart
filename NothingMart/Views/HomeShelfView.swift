@@ -7,6 +7,8 @@ public struct HomeShelfView: View {
     @State private var showingAddOwn = false
     @State private var showingSettings = false
     @State private var showingDrawer = false
+    @State private var showingAnnual2026 = false
+    @State private var startAnnualOnPreview = false
     @State private var printButtonPulse = false
 
     public init(store: RegisterStore) {
@@ -50,7 +52,10 @@ public struct HomeShelfView: View {
                         Rectangle()
                             .fill(NothingTokens.ink)
                             .frame(height: 1.5)
-                            .padding(.bottom, 14)
+                            .padding(.bottom, 12)
+
+                        annual2026Banner
+                            .padding(.bottom, 12)
 
                         tallyTable
                     }
@@ -87,6 +92,9 @@ public struct HomeShelfView: View {
         }
         .fullScreenCover(isPresented: $showingDrawer) {
             ReceiptDrawerView(store: store)
+        }
+        .fullScreenCover(isPresented: $showingAnnual2026) {
+            AnnualReceiptView(store: store, startOnPreview: startAnnualOnPreview)
         }
         .onAppear {
             store.checkMidnightRollover()
@@ -154,6 +162,52 @@ public struct HomeShelfView: View {
             return zh ? "收据墙 (\(count))" : "WALL (\(count))"
         }
         return zh ? "收据墙" : "WALL"
+    }
+
+    private var annual2026Banner: some View {
+        Button {
+            HapticsEngine.shared.buttonTap(enabled: store.preferences.hapticsEnabled)
+            startAnnualOnPreview = false
+            showingAnnual2026 = true
+        } label: {
+            HStack(spacing: 10) {
+                Text("2026")
+                    .font(NothingTokens.mono(10, weight: .bold))
+                    .tracking(0.6)
+                    .foregroundStyle(NothingTokens.paper)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(NothingTokens.ink)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(zh ? "2026 年度一事无成总账单" : "2026 ANNUAL NOTHING RECEIPT")
+                        .font(NothingTokens.mono(11.5, weight: .bold))
+                        .foregroundStyle(NothingTokens.ink)
+                        .lineLimit(1)
+
+                    Text(zh ? "10 秒勾选 · 一键打印跨年摆烂小票" : "10-sec audit · Print your year-end receipt")
+                        .font(NothingTokens.mono(9.5))
+                        .foregroundStyle(NothingTokens.inkSecondary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 4)
+
+                Text(zh ? "[印一张 →]" : "[PRINT →]")
+                    .font(NothingTokens.mono(10, weight: .bold))
+                    .foregroundStyle(NothingTokens.ink)
+                    .fixedSize()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(NothingTokens.paper)
+            .overlay(
+                Rectangle()
+                    .stroke(NothingTokens.ink, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private var masthead: some View {
@@ -349,6 +403,12 @@ public struct HomeShelfView: View {
             showingDrawer = true
         } else if args.contains("--open-add-own") {
             showingAddOwn = true
+        } else if args.contains("--open-annual") {
+            startAnnualOnPreview = false
+            showingAnnual2026 = true
+        } else if args.contains("--open-annual-preview") {
+            startAnnualOnPreview = true
+            showingAnnual2026 = true
         } else if args.contains("--open-settings") {
             showingSettings = true
         }

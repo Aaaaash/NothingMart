@@ -12,6 +12,7 @@
 		E9F7E756177C01031DDA095B /* NothingMartApp.swift in app */ = {isa = PBXBuildFile; fileRef = 836C318583288C1AFA7FB3C9 /* NothingMartApp.swift */; };
 		22F6279FF63A262B3AE0A20A /* DesignTokens.swift in app */ = {isa = PBXBuildFile; fileRef = 926664FF90350C0E0747C85A /* DesignTokens.swift */; };
 		6180329A8D9A19D6A225C262 /* Models.swift in app */ = {isa = PBXBuildFile; fileRef = 85733A410CE536A948037035 /* Models.swift */; };
+		A1B2C3D48D9A19D6A225C263 /* AnnualReceiptData.swift in app */ = {isa = PBXBuildFile; fileRef = A1B2C3D40CE536A948037036 /* AnnualReceiptData.swift */; };
 		DCF90DB94090F79F02BC33D1 /* CopyBankLoader.swift in app */ = {isa = PBXBuildFile; fileRef = D8E71F77E7AFA34227C1DDD4 /* CopyBankLoader.swift */; };
 		76A26383E56E5D22FC4C607E /* HapticsEngine.swift in app */ = {isa = PBXBuildFile; fileRef = 78C1DFDBE4D22B42557CBB26 /* HapticsEngine.swift */; };
 		902BF3EA8B7FD5C5630CD471 /* RegisterStore.swift in app */ = {isa = PBXBuildFile; fileRef = 9EF7AC9E47660483F8CA577F /* RegisterStore.swift */; };
@@ -23,6 +24,7 @@
 		B0FA3FE496D23EA776A76D24 /* AddOwnSheetView.swift in app */ = {isa = PBXBuildFile; fileRef = 8FDC856FB6113DDC6382F68B /* AddOwnSheetView.swift */; };
 		D295BB7F451F9EAE5D909FEB /* SettingsView.swift in app */ = {isa = PBXBuildFile; fileRef = 82B4D1E891E638F67F76176C /* SettingsView.swift */; };
 		6FB3E19C95786DA52CCBB2E7 /* ReceiptDrawerView.swift in app */ = {isa = PBXBuildFile; fileRef = 5497B0569649C229873290F0 /* ReceiptDrawerView.swift */; };
+		A1B2C3D495786DA52CCBB2E8 /* AnnualReceiptView.swift in app */ = {isa = PBXBuildFile; fileRef = A1B2C3D49649C229873290F1 /* AnnualReceiptView.swift */; };
 		0BC7ED8B9E1147B712D60506 /* copy-bank-en-v1.json in app */ = {isa = PBXBuildFile; fileRef = 26D0439CA35BBED36DD867B9 /* copy-bank-en-v1.json */; };
 		5366201B4004AE7552F8D461 /* copy-bank-zh-v1.json in app */ = {isa = PBXBuildFile; fileRef = 9BACD0784C5D78BC358147C4 /* copy-bank-zh-v1.json */; };
 		A5664784C8172531CF362DB5 /* Assets.xcassets in app */ = {isa = PBXBuildFile; fileRef = 5292E90D75A33F4B03A61724 /* Assets.xcassets */; };
@@ -45,6 +47,7 @@
 		7DAEE9AA00223B5E3B0AF5B1 /* NothingMart.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = "NothingMart.entitlements"; path = "NothingMart/NothingMart.entitlements"; sourceTree = "<group>"; };
 		926664FF90350C0E0747C85A /* DesignTokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DesignTokens.swift"; path = "NothingMart/Theme/DesignTokens.swift"; sourceTree = "<group>"; };
 		85733A410CE536A948037035 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Models.swift"; path = "NothingMart/Models/Models.swift"; sourceTree = "<group>"; };
+		A1B2C3D40CE536A948037036 /* AnnualReceiptData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AnnualReceiptData.swift"; path = "NothingMart/Models/AnnualReceiptData.swift"; sourceTree = "<group>"; };
 		D8E71F77E7AFA34227C1DDD4 /* CopyBankLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CopyBankLoader.swift"; path = "NothingMart/Services/CopyBankLoader.swift"; sourceTree = "<group>"; };
 		78C1DFDBE4D22B42557CBB26 /* HapticsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "HapticsEngine.swift"; path = "NothingMart/Services/HapticsEngine.swift"; sourceTree = "<group>"; };
 		9EF7AC9E47660483F8CA577F /* RegisterStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RegisterStore.swift"; path = "NothingMart/Services/RegisterStore.swift"; sourceTree = "<group>"; };
@@ -56,6 +59,7 @@
 		8FDC856FB6113DDC6382F68B /* AddOwnSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AddOwnSheetView.swift"; path = "NothingMart/Views/AddOwnSheetView.swift"; sourceTree = "<group>"; };
 		82B4D1E891E638F67F76176C /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SettingsView.swift"; path = "NothingMart/Views/SettingsView.swift"; sourceTree = "<group>"; };
 		5497B0569649C229873290F0 /* ReceiptDrawerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ReceiptDrawerView.swift"; path = "NothingMart/Views/ReceiptDrawerView.swift"; sourceTree = "<group>"; };
+		A1B2C3D49649C229873290F1 /* AnnualReceiptView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AnnualReceiptView.swift"; path = "NothingMart/Views/AnnualReceiptView.swift"; sourceTree = "<group>"; };
 		26D0439CA35BBED36DD867B9 /* copy-bank-en-v1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = "copy-bank-en-v1.json"; path = "NothingMart/Resources/copy-bank-en-v1.json"; sourceTree = "<group>"; };
 		9BACD0784C5D78BC358147C4 /* copy-bank-zh-v1.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; name = "copy-bank-zh-v1.json"; path = "NothingMart/Resources/copy-bank-zh-v1.json"; sourceTree = "<group>"; };
 		5292E90D75A33F4B03A61724 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = "Assets.xcassets"; path = "NothingMart/Resources/Assets.xcassets"; sourceTree = "<group>"; };
@@ -99,6 +103,8 @@
 				8FDC856FB6113DDC6382F68B,
 				82B4D1E891E638F67F76176C,
 				5497B0569649C229873290F0,
+				A1B2C3D40CE536A948037036,
+				A1B2C3D49649C229873290F1,
 				26D0439CA35BBED36DD867B9,
 				9BACD0784C5D78BC358147C4,
 				5292E90D75A33F4B03A61724,
@@ -149,6 +155,8 @@
 				B0FA3FE496D23EA776A76D24,
 				D295BB7F451F9EAE5D909FEB,
 				6FB3E19C95786DA52CCBB2E7,
+				A1B2C3D48D9A19D6A225C263,
+				A1B2C3D495786DA52CCBB2E8,
 			); runOnlyForDeploymentPostprocessing = 0; };
 		37A859133C5B7A49CE597D35 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
 				19759948A9F8CB8F735407CB,
@@ -167,7 +175,7 @@
 		1216E6163585EF0FCDC2FB46 = { isa = PBXVariantGroup; children = (0491BC5DC15264F2F687D042, 17582FE20FA2900C02501489,); name = InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXVariantGroup section */
 /* Begin XCBuildConfiguration section */
-		C19BB360D63F1BA9F02BAB59 = { isa = XCBuildConfiguration; buildSettings = { ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 2; DEVELOPMENT_TEAM = B98N3JG28R; ENABLE_STRICT_OBJC_MSGSEND = YES; ENABLE_TESTABILITY = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; MARKETING_VERSION = 1.0.0; SDKROOT = iphoneos; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_VERSION = 6.0; }; name = Debug; };
+		C19BB360D63F1BA9F02BAB59 = { isa = XCBuildConfiguration; buildSettings = { ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 8; DEVELOPMENT_TEAM = B98N3JG28R; ENABLE_STRICT_OBJC_MSGSEND = YES; ENABLE_TESTABILITY = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; MARKETING_VERSION = 1.1.0; SDKROOT = iphoneos; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_VERSION = 6.0; }; name = Debug; };
 		88A29AB70C762FCDF6D9A1D3 = { isa = XCBuildConfiguration; buildSettings = { ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 2; DEVELOPMENT_TEAM = B98N3JG28R; ENABLE_STRICT_OBJC_MSGSEND = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; MARKETING_VERSION = 1.0.0; SDKROOT = iphoneos; SWIFT_OPTIMIZATION_LEVEL = "-O"; SWIFT_VERSION = 6.0; }; name = Release; };
 		91B8F6FB95707A0AB87A87F1 = { isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_ENTITLEMENTS = NothingMart/NothingMart.entitlements; CODE_SIGN_STYLE = Automatic; DEVELOPMENT_TEAM = B98N3JG28R; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = NothingMart/Resources/Info.plist; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks"); PRODUCT_BUNDLE_IDENTIFIER = com.baoxubing.nothingmart; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; SWIFT_EMIT_LOC_STRINGS = YES; TARGETED_DEVICE_FAMILY = 1; }; name = Debug; };
 		BB071F776B40F4837F61A6A3 = { isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_ENTITLEMENTS = NothingMart/NothingMart.entitlements; CODE_SIGN_STYLE = Automatic; DEVELOPMENT_TEAM = B98N3JG28R; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = NothingMart/Resources/Info.plist; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks"); PRODUCT_BUNDLE_IDENTIFIER = com.baoxubing.nothingmart; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; SWIFT_EMIT_LOC_STRINGS = YES; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };

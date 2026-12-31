@@ -445,6 +445,15 @@ public final class RegisterStore {
         persistDrawer()
     }
 
+    public func archiveCustomReceipt(_ receipt: ReceiptPresentation) {
+        savedReceipts.removeAll { $0.dayKey == receipt.dayKey && $0.receiptNo == receipt.receiptNo }
+        savedReceipts.insert(receipt, at: 0)
+        if savedReceipts.count > Self.maxSavedReceipts {
+            savedReceipts = Array(savedReceipts.prefix(Self.maxSavedReceipts))
+        }
+        persistDrawer()
+    }
+
     public func deleteSavedReceipt(id: String) {
         savedReceipts.removeAll { $0.id == id }
         persistDrawer()
